@@ -1,0 +1,23 @@
+import { NextResponse } from "next/server";
+import { createClient } from "@supabase/supabase-js";
+import { SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/supabase/config";
+import { parseCSV } from "@/lib/parsers/csv";
+import { mapearPicking } from "@/lib/parsers/picking";
+
+export const maxDuration = 60;
+
+/** Recibe el CSV del correo «DATA PICKING FAP» (enviado por Google Apps Script). El token se valida en la base (tabla ingesta_token). */
+export async function POST(req: Request) {
+  const token = req.headers.get("x-token") ?? "";
+  if (!token) return NextResponse.json({ ok: false, error: "Falta token" }, { status: 401 });
+  const filas = mapearPicking(parseCSV(await req.text()));
+  if (!filas.length) return NextResponse.json({ ok: false, error: "Archivo sin filas de picking" }, { status: 400 });
+  const s = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false } });
+  let n = 0;
+  for (let i = 0; i < filas.length; i += 3000) {
+    const { data, error } = await s.rpc("picking_guardar", { p_filas: filas.slice(i, i + 3000), p_token: token });
+    if (error) return NextResponse.json({ ok: false, error: error.message }, { status: error.message.includes("Token") ? 401 : 500 });
+    n += Number(data ?? 0);
+  }
+  return NextResponse.json({ ok: true, filas: filas.length, guardadas: n });
+}

@@ -1,0 +1,23 @@
+/** DATA PICKING FAP (Inka2/Logfire): 1 fila = 1 bandeja (NRO LPN). Solo guarda las columnas que usan los dashboards. */
+export type FilaPicking = { nro_lpn: string; fecha: string; area: string; sub_area: string; cluster: string; estado: string; lineas: number; und_asig: number; und_empac: number; usua_pick: string; tipo_caja: string; hora_empac: string | null };
+const n = (v?: string) => { const x = Number(String(v ?? "").replace(/,/g, "")); return Number.isFinite(x) ? Math.round(x) : 0; };
+const p2 = (v?: string) => String(v ?? "").padStart(2, "0");
+/** "28/11/2026 15:04:01" → "2026-11-28T15:04:01" (hora local) */
+export function horaIso(v?: string): string | null {
+  const m = String(v ?? "").match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  return m ? `${m[3]}-${p2(m[2])}-${p2(m[1])}T${p2(m[4])}:${m[5]}:${m[6] ?? "00"}` : null;
+}
+export function mapearPicking(filas: Record<string, string>[]): FilaPicking[] {
+  const m = new Map<string, FilaPicking>();
+  for (const r of filas) {
+    const lpn = (r["NRO LPN"] ?? "").trim();
+    const a = r["AÑO"] ?? r["ANO"], me = r["MES"], d = r["DIA"];
+    if (!lpn || !a || !me || !d) continue;
+    m.set(lpn, {
+      nro_lpn: lpn, fecha: `${a}-${p2(me)}-${p2(d)}`, area: (r["AREA"] ?? "").toUpperCase().trim(), sub_area: (r["SUB_AREA"] ?? "").trim(),
+      cluster: (r["CLUSTER"] ?? "").trim(), estado: (r["ESTADO"] ?? "").trim(), lineas: n(r["LINEAS"]), und_asig: n(r["UND ASIG"]), und_empac: n(r["UND EMPAC"]),
+      usua_pick: (r["USUA PICK"] ?? "").trim(), tipo_caja: (r["#CAJA"] ?? "").trim(), hora_empac: horaIso(r["HORA2"]),
+    });
+  }
+  return [...m.values()];
+}
