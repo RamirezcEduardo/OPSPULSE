@@ -18,13 +18,12 @@ export function Rack({ pasillos, inicial }: { pasillos: { k: string; a: string; 
   const bahias = useMemo(() => [...new Set(celdas.map((c) => c.bahia))].sort((a, b) => a - b), [celdas]);
   const niveles = useMemo(() => [...new Set(celdas.map((c) => c.nivel))].sort((a, b) => b - a), [celdas]);
   const oc = celdas.filter((c) => c.unidades > 0).length;
-  const max = Math.max(1, ...celdas.map((c) => Number(c.unidades)));
-  const tono = (c: Celda) => (c.unidades > 0 ? `rgba(234,108,0,${0.45 + (0.55 * Number(c.unidades)) / max})` : undefined);
+  const tono = (c: Celda) => (c.unidades > 0 ? "rgb(234,108,0)" : undefined);
   return (
     <section className="rounded-xl bg-tarjeta p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div><h2 className="font-semibold text-marca">Vista del rack · frente del pasillo</h2>
-          <p className="text-xs text-suave">Cada cuadro es una posición (paleta). Naranja = ocupada (más intenso = más unidades) · blanco = libre. Toca una posición para ver su detalle. Esta vista tiene su propio filtro de área; no la afectan los filtros de arriba.</p></div>
+          <p className="text-xs text-suave">Cada cuadro es una posición (paleta). Naranja = ocupada · blanco = libre. Toca una posición para ver su detalle. Esta vista tiene su propio filtro de área; no la afectan los filtros de arriba.</p></div>
         <label className="flex items-center gap-2 text-sm">Área
           <select value={area} onChange={(e) => cambiarArea(e.target.value)} className="h-9 rounded-lg border border-borde bg-tarjeta px-2">
             {areas.map((a) => <option key={a} value={a}>{a || "Sin área"}</option>)}</select></label>
@@ -55,13 +54,14 @@ export function Rack({ pasillos, inicial }: { pasillos: { k: string; a: string; 
             </tbody>
           </table>
         </div>
-        <div><h3 className="mb-1 text-sm font-semibold">UCA por nivel · {pas}</h3>
+        <div>
           <table className="w-full"><tbody>
             {niveles.map((n) => { const cs = celdas.filter((c) => c.nivel === n), v = cs.length ? (cs.filter((c) => c.unidades > 0).length / cs.length) * 100 : 0; return (
               <tr key={n} className="h-7"><td className="w-full pr-2"><div className="relative h-2.5 rounded bg-fondo"><i className={`absolute inset-y-0 left-0 rounded ${v >= 85 ? "bg-red-600" : v >= 70 ? "bg-amber-500" : "bg-green-600"}`} style={{ width: `${v}%` }} /></div></td>
                 <td className="whitespace-nowrap text-right text-[11px] tabular-nums">{v.toFixed(1)}%</td></tr>); })}
           </tbody></table>
-          <p className="mt-2 flex flex-wrap gap-x-3 text-[11px] text-suave"><span>Verde &lt; 70%</span><span>Ámbar 70–85%</span><span>Rojo ≥ 85%</span></p></div>
+          <p className="mt-2 text-sm font-semibold">UCA por nivel · {pas}</p>
+          <p className="flex flex-wrap gap-x-3 text-[11px] text-suave"><span>Verde &lt; 70%</span><span>Ámbar 70–85%</span><span>Rojo ≥ 85%</span></p></div>
         </div>
         <p className="text-xs text-suave">Cada franja de color es una bahía (B01, B02…) con sus posiciones dentro · Izquierda: nivel</p>
         {sel && (
