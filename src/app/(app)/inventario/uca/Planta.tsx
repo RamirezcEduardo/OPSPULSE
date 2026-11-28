@@ -15,30 +15,37 @@ export function Planta({ pasillos, sp }: { pasillos: P[]; sp: Record<string, str
   return (
     <section className="rounded-xl bg-tarjeta p-5">
       <h2 className="font-semibold text-marca">Mapa de planta · vista desde arriba</h2>
-      <p className="mb-3 text-xs text-suave">Cada columna es un pasillo con sus racks a los lados, en orden desde la pared. El color es la UCA con los filtros de arriba (altura, nivel). Toca un pasillo para verlo de frente.</p>
-      <div className="flex flex-col gap-5">
+      <p className="mb-3 text-xs text-suave">Cada planta es un área del almacén, una al lado de la otra. Cada columna es un pasillo, en orden desde la pared. El color es la UCA con los filtros de arriba (altura, nivel). Toca un pasillo para verlo de frente.</p>
+      <div className="flex gap-3.5 overflow-x-auto pb-1.5">
         {areas.map((ar) => {
           const xs = pasillos.filter((x) => (x.a ?? "") === ar).sort((a, b) => a.k.localeCompare(b.k, "es", { numeric: true }));
+          const tp = xs.reduce((t, x) => t + x.pos, 0), to = xs.reduce((t, x) => t + x.oc, 0);
           return (
-            <div key={ar}>
-              <p className="mb-1 text-sm font-bold">{ar || "Sin área"} <span className="font-normal text-suave">· {xs.length} pasillos</span></p>
-              <div className="overflow-x-auto pb-1">
-                <div className="flex items-stretch gap-[3px]" style={{ minWidth: xs.length * 34 }}>
-                  <span className="w-2 rounded bg-[repeating-linear-gradient(45deg,var(--color-borde,#ccc)_0_3px,transparent_3px_6px)]" title="Pared" />
-                  {xs.map((x) => { const v = pct(x), on = sp.pasillo === x.k; return (
-                    <Link key={x.k} href={href(x.k)} scroll={false} title={`${x.k} · ${x.oc}/${x.pos} · ${v.toFixed(1)}%`}
-                      className={`flex w-8 shrink-0 flex-col items-center gap-[2px] rounded-md p-[2px] ${on ? "ring-2 ring-marca" : "hover:ring-2 hover:ring-borde"}`}>
-                      <span className="h-24 w-full rounded-sm" style={{ background: fondo(v), opacity: x.pos ? 0.35 + v / 160 : 0.15 }} />
-                      <span className="text-[10px] font-bold leading-none">{x.k.split("-")[1] ?? x.k}</span>
-                      <span className="text-[9px] tabular-nums leading-none text-suave">{Math.round(v)}%</span>
-                    </Link>); })}
-                </div>
-                <div className="mt-1 border-t-2 border-amber-400 pt-0.5 text-center text-[10px] tracking-widest text-suave" style={{ minWidth: xs.length * 34 }}>CORREDOR · SALIDA</div>
+            <div key={ar} className="shrink-0 rounded-lg border-2 border-borde bg-fondo px-2.5 pt-2.5">
+              <div className="mb-2 flex items-baseline justify-between gap-3"><b className="text-[15px]">{ar || "Sin área"}</b>
+                <span className="text-xs text-suave">{xs.length} pasillos · UCA {tp ? ((to / tp) * 100).toFixed(1) : "0.0"}%</span></div>
+              <div className="flex items-stretch gap-[3px]">
+                <span className="w-[7px] rounded-sm bg-[repeating-linear-gradient(45deg,#c8ccd4_0_3px,transparent_3px_6px)]" title="Pared" />
+                {xs.map((x) => { const v = pct(x), on = sp.pasillo === x.k; return (
+                  <Link key={x.k} href={href(x.k)} scroll={false} title={`${x.k} · ${x.oc}/${x.pos} · ${v.toFixed(1)}%`}
+                    className={`flex w-7 flex-col items-center gap-[2px] rounded-[5px] p-[2px] ${on ? "ring-2 ring-marca" : "hover:ring-2 hover:ring-marca/50"}`}>
+                    <span className="h-28 w-full rounded-[3px]" style={{ background: fondo(v), opacity: 0.3 + v / 140 }} />
+                    <span className="text-[10px] font-bold leading-none">{x.k.split("-")[1] ?? x.k}</span>
+                    <span className="text-[9px] tabular-nums leading-none text-suave">{Math.round(v)}%</span>
+                  </Link>); })}
               </div>
+              <div className="-mx-2.5 mt-1.5 border-t-[3px] border-amber-400 pb-1 pt-0.5 text-center text-[9px] tracking-[.12em] text-suave">CORREDOR · SALIDA</div>
             </div>);
         })}
       </div>
-      <p className="mt-2 flex flex-wrap gap-3 text-xs text-suave"><span>Verde &lt; 70%</span><span>Ámbar 70–85%</span><span>Rojo ≥ 85%</span><span>Más tenue = más libre</span></p>
+      <div className="mt-3.5 flex flex-wrap items-center gap-4 border-t border-borde pt-3 text-xs text-suave">
+        <span><i className="mr-1.5 inline-block h-3.5 w-3.5 rounded-[3px] bg-green-600 align-[-2px]" />Verde · UCA menor a 70% (hay espacio)</span>
+        <span><i className="mr-1.5 inline-block h-3.5 w-3.5 rounded-[3px] bg-amber-500 align-[-2px]" />Ámbar · 70% a 85% (atención)</span>
+        <span><i className="mr-1.5 inline-block h-3.5 w-3.5 rounded-[3px] bg-red-600 align-[-2px]" />Rojo · 85% o más (casi lleno)</span>
+        <span>Más libre<i className="mx-1.5 inline-block h-2.5 w-16 rounded-[3px] bg-gradient-to-r from-green-600/35 to-green-600" />más ocupado</span>
+        <span><i className="mr-1.5 inline-block h-3.5 w-3.5 rounded-[3px] bg-[repeating-linear-gradient(45deg,#c8ccd4_0_3px,transparent_3px_6px)] align-[-2px]" />Pared</span>
+        <span><i className="mr-1.5 inline-block h-1 w-3.5 bg-amber-400 align-middle" />Corredor de salida</span>
+      </div>
     </section>
   );
 }
