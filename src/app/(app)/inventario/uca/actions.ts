@@ -26,7 +26,7 @@ export async function ucaCerrar(corte: string | null, archivo: string, n: number
   revalidatePath("/inventario/uca");
 }
 
-export type Celda = { ubicacion: string; bahia: number; nivel: number; altura: string | null; unidades: number; lpns: number; skus: number };
+export type Celda = { ubicacion: string; bahia: number; nivel: number; altura: string | null; unidades: number; lpns: number; skus: number; sku: string | null; descripcion: string | null };
 export async function ucaRack(pasillo: string) {
   const s = await createClient();
   const { data } = await s.rpc("uca_rack", { p_pasillo: pasillo });

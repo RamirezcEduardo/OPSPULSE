@@ -59,6 +59,7 @@ export function Rack({ pasillos, inicial }: { pasillos: { k: string; a: string; 
           <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-1 rounded-lg border border-borde p-3 text-sm">
             <b className="font-mono">{sel.ubicacion}</b><span>Bahía {sel.bahia} · Nivel {sel.nivel} · Altura {sel.altura ?? "—"}</span>
             {sel.unidades > 0 ? <span className="font-semibold text-marca">{fmtNum(Number(sel.unidades))} und · {sel.lpns} LPN · {sel.skus} SKU{sel.skus > 1 ? "s" : ""}</span> : <span className="font-semibold text-green-700">Libre</span>}
+            {sel.unidades > 0 && <span className="basis-full">{sel.sku ? <><b className="font-mono">{sel.sku}</b> · {sel.descripcion ?? "sin descripción en el maestro"}{sel.skus > 1 && <span className="text-suave"> (SKU principal; hay {sel.skus} en la posición)</span>}</> : <span className="text-suave">Vuelve a cargar el stock del WMS para ver el producto.</span>}</span>}
           </div>)}
       </>)}
     </section>
