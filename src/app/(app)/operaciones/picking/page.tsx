@@ -2,113 +2,193 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { obtenerPermisos } from "@/lib/permisos";
 import { fmtNum } from "@/lib/formato";
-import { Barras } from "@/components/Graficos";
 import { CargarPicking } from "./Cargar";
 
 export const dynamic = "force-dynamic";
-type Ag = { k: string; asig: number; emp: number };
-type D = { dias: string[] | null; areas: string[] | null; actualizado: string | null; kpi: { und: number; emp: number; lineas: number; lpn: number };
-  clusters: Ag[] | null; subzonas: Ag[] | null; cajas: { k: string; n: number }[] | null;
-  pickers: { k: string; lineas: number; lpn: number; horas: number; lph: number }[] | null;
-  horas: { n: number; h: number }[] | null; matriz: { p: string; h: number; l: number }[] | null; por_hora: { h: number; l: number }[] | null };
+type D = { dias: string[] | null; actualizado: string | null; corte: string | null;
+  clusters: { k: string; asig: number; emp: number | null; lpn: number }[] | null;
+  matriz: { a: string; k: string; asig: number; emp: number | null }[] | null;
+  subzonas: { a: string; s: string; asig: number; emp: number | null; comp: number; proc: number }[] | null;
+  area_hora: { a: string; h: number; l: number }[] | null;
+  pickers: { a: string; u: string; n: string; l: number; b: number; hs: number; hh: Record<string, number> }[] | null };
 
 const META = 120;
-const av = (x: Ag) => (x.asig ? (x.emp / x.asig) * 100 : 0);
-const semaforo = (p: number) => (p >= 70 ? "#16a34a" : p >= 30 ? "#f59e0b" : "#dc2626");
-const hh = (h: number) => `${String(h).padStart(2, "0")}:00`;
+const pc = (e: number, a: number) => (a ? (e / a) * 100 : 0);
+const sem = (p: number) => (p >= 70 ? "#16a34a" : p >= 30 ? "#f59e0b" : "#dc2626");
+const semM = (v: number) => (v >= META ? "#16a34a" : v >= META * 0.66 ? "#f59e0b" : "#dc2626");
+const N = (x: unknown) => Number(x ?? 0);
+const hhmm = (h: number) => { const H = Math.floor(h), m = Math.round((h - H) * 60); return `${String(H % 24).padStart(2, "0")}:${String(m).padStart(2, "0")}${H >= 24 ? " (+1 día)" : ""}`; };
 
-export default async function Picking({ searchParams }: { searchParams: Promise<{ area?: string; dia?: string | string[]; cluster?: string }> }) {
+function Gauge({ t, a, e, lpn, total, href, on }: { t: string; a: number; e: number; lpn: number; total?: boolean; href?: string; on?: boolean }) {
+  const p = pc(e, a), A = Math.PI * Math.min(1, p / 100), x = 90 - 70 * Math.cos(A), y = 90 - 70 * Math.sin(A);
+  const body = (
+    <>
+      <b className="block text-sm">{t}</b>
+      <svg viewBox="0 0 180 104" className="mx-auto w-full max-w-[170px]">
+        <path d="M20 90 A70 70 0 0 1 160 90" fill="none" stroke="currentColor" strokeOpacity=".12" strokeWidth="18" />
+        {p > 0 && <path d={`M20 90 A70 70 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}`} fill="none" stroke={total ? "#e86c00" : sem(p)} strokeWidth="18" />}
+        <text x="90" y="86" textAnchor="middle" fontSize="26" fontWeight="800" fill="currentColor">{p.toFixed(1)}%</text>
+      </svg>
+      <div className="flex justify-between text-xs text-suave tabular-nums"><span>Asig. <b className="text-texto">{fmtNum(a)}</b></span><span>Empac. <b className="text-texto">{fmtNum(e)}</b></span></div>
+      <div className="flex justify-between text-xs text-suave tabular-nums"><span>Pend. <b className="text-texto">{fmtNum(a - e)}</b></span><span>Bultos <b className="text-texto">{fmtNum(lpn)}</b></span></div>
+    </>);
+  const cls = `rounded-xl border p-3 text-center ${total ? "border-2 border-marca" : on ? "border-marca ring-2 ring-marca" : "border-borde"}`;
+  return href ? <Link href={href} scroll={false} className={cls}>{body}</Link> : <div className={cls}>{body}</div>;
+}
+const Pill = ({ e, a }: { e: number; a: number }) => (a ? <span className="inline-block min-w-[52px] rounded px-1.5 py-0.5 text-center font-bold text-white" style={{ background: sem(pc(e, a)) }}>{pc(e, a).toFixed(1)}%</span> : null);
+
+export default async function Picking({ searchParams }: { searchParams: Promise<{ hoja?: string; area?: string; dia?: string | string[]; cluster?: string }> }) {
   const sp = await searchParams;
   const dias = ([] as string[]).concat(sp.dia ?? []).filter(Boolean);
   const s = await createClient();
   const { nivel, rol } = await obtenerPermisos();
-  const esAdmin = rol === "admin";
-  const { data } = await s.rpc("picking_dash", { p_dias: dias.length ? dias : null, p_area: sp.area || null, p_cluster: sp.cluster || null });
+  const { data } = await s.rpc("picking_dash", { p_dias: dias.length ? dias : null, p_cluster: sp.cluster || null });
   const d = data as D | null;
-  const puede = nivel("/cargas") === "editar";
+  const prod = sp.hoja === "prod";
   const qs = (o: Record<string, string | undefined>) => {
-    const u = new URLSearchParams(); const m = { area: sp.area, cluster: sp.cluster, ...o };
+    const u = new URLSearchParams(); const m = { hoja: sp.hoja, area: sp.area, cluster: sp.cluster, ...o };
     Object.entries(m).forEach(([k, v]) => v && u.set(k, v)); dias.forEach((x) => u.append("dia", x)); return `?${u}`;
   };
-  const k = d?.kpi ?? { und: 0, emp: 0, lineas: 0, lpn: 0 };
-  const horas = d?.horas ?? [];
-  const nHora = new Map(horas.map((x) => [x.h, x.n]));
-  const pickers = [...new Set((d?.matriz ?? []).map((x) => x.p))].map((p) => {
-    const cel = new Map((d?.matriz ?? []).filter((x) => x.p === p).map((x) => [x.h, Number(x.l)]));
-    return { p, cel, total: [...cel.values()].reduce((a, b) => a + b, 0) };
-  }).sort((a, b) => b.total - a.total);
-  const ph = (d?.por_hora ?? []).map((x) => ({ h: x.h, l: Number(x.l) }));
-  const totalDia = ph.reduce((a, x) => a + x.l, 0), prom = ph.length ? totalDia / ph.length : 0, maxH = Math.max(1, ...ph.map((x) => x.l));
-  const varia = ph.length > 1 && ph[ph.length - 2].l ? ((ph[ph.length - 1].l - ph[ph.length - 2].l) / ph[ph.length - 2].l) * 100 : null;
-  let acum = 0;
-  const celda = (l?: number) => (l == null ? "bg-fondo text-suave" : l >= META ? "bg-green-600 text-white" : l >= META * 0.66 ? "bg-amber-400 text-black" : "bg-red-600 text-white");
-  const tab = (a: string | undefined, l: string) => (
-    <Link key={l} href={qs({ area: a, cluster: undefined })} scroll={false} className={`rounded-lg px-3 py-2 text-sm font-semibold ${(sp.area ?? "") === (a ?? "") ? "bg-marca text-white" : "text-suave hover:text-texto"}`}>{l}</Link>);
+  const cl = (d?.clusters ?? []).map((c) => ({ k: c.k, a: N(c.asig), e: N(c.emp), lpn: N(c.lpn) }));
+  const T = cl.reduce((t, c) => ({ a: t.a + c.a, e: t.e + c.e, lpn: t.lpn + c.lpn }), { a: 0, e: 0, lpn: 0 });
+  const M = (d?.matriz ?? []).map((x) => ({ a: x.a, k: x.k, asig: N(x.asig), emp: N(x.emp) }));
+  const areas = [...new Set(M.map((x) => x.a))].sort();
+  const ks = cl.map((c) => c.k);
+  const AH = (d?.area_hora ?? []).map((x) => ({ a: x.a, h: N(x.h), l: N(x.l) }));
+  const horas = [...new Set(AH.map((x) => x.h))].sort((a, b) => a - b);
+  const corte = d?.corte ? new Date(d.corte + "Z") : null;
+  const hCorte = corte ? corte.getUTCHours() + corte.getUTCMinutes() / 60 : 0;
+  const tab = (h: string | undefined, l: string) => (
+    <Link href={qs({ hoja: h })} scroll={false} className={`rounded-lg px-4 py-2 text-sm font-semibold ${(sp.hoja ?? "") === (h ?? "") ? "bg-marca text-white" : "text-suave hover:text-texto"}`}>{l}</Link>);
+  const th = "bg-grafito px-2 py-1.5 font-semibold text-white whitespace-nowrap";
   return (
     <div className="flex flex-col gap-5">
-      <header><p className="text-sm text-suave">Seguimiento de operaciones</p><h1 className="text-2xl font-extrabold">Picking · productividad</h1>
-        <p className="text-sm text-suave">{d?.actualizado ? `Última actualización ${new Date(d.actualizado).toLocaleString("es-PE", { timeZone: "America/Lima", dateStyle: "short", timeStyle: "short" })}` : "Sin data todavía"}</p></header>
-      {puede && <CargarPicking admin={esAdmin} />}
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div><p className="text-sm text-suave">Seguimiento de operaciones</p><h1 className="text-2xl font-extrabold">Picking</h1>
+          <p className="text-sm text-suave">Avance = líneas empacadas (Completed) ÷ líneas asignadas</p></div>
+        {corte && <p className="text-right text-xs text-suave">Hora último picking<br /><b className="text-base text-texto">{corte.toISOString().slice(8, 10)}/{corte.toISOString().slice(5, 7)} {corte.toISOString().slice(11, 16)}</b></p>}
+      </header>
+      {nivel("/cargas") === "editar" && <CargarPicking admin={rol === "admin"} />}
       {!d?.dias?.length ? <p className="rounded-xl bg-tarjeta p-6 text-sm text-suave">Aún no llega data de picking.</p> : (<>
-        <nav className="flex flex-wrap gap-1 rounded-xl bg-tarjeta p-1">{tab(undefined, "Resumen")}{(d.areas ?? []).map((a) => tab(a, a))}</nav>
-        <form className="flex flex-wrap items-center gap-2 rounded-xl bg-tarjeta p-3 text-sm">
-          {sp.area && <input type="hidden" name="area" value={sp.area} />}{sp.cluster && <input type="hidden" name="cluster" value={sp.cluster} />}
-          <span className="text-suave">Días:</span>
-          {(d.dias ?? []).map((x) => <label key={x} className="flex items-center gap-1 rounded-md border border-borde px-2 py-1"><input type="checkbox" name="dia" value={x} defaultChecked={dias.includes(x)} />{x.slice(8)}/{x.slice(5, 7)}</label>)}
-          <button className="h-8 rounded-lg bg-marca px-3 font-semibold text-white">Ver</button>
-          <span className="text-xs text-suave">{dias.length ? `${dias.length} día(s)` : "Sin marcar = todos los días"}</span>
-        </form>
-        <section className="grid grid-cols-2 overflow-hidden rounded-xl bg-tarjeta sm:grid-cols-5">
-          {[["Und. asignadas", fmtNum(k.und)], ["Und. empacadas", fmtNum(k.emp)], ["Líneas totales", fmtNum(k.lineas)], ["Bandejas (LPN)", fmtNum(k.lpn)], ["Líneas / bandeja", k.lpn ? (k.lineas / k.lpn).toFixed(2) : "—"]].map(([t, v]) => (
-            <div key={t} className="text-center"><p className="bg-grafito py-1 text-xs font-semibold text-white">{t}</p><p className="py-3 text-xl font-bold tabular-nums">{v}</p></div>))}
-        </section>
-        <section className="rounded-xl bg-tarjeta p-5">
-          <h2 className="font-semibold">Avance por cluster <span className="text-xs font-normal text-suave">· und. empacadas ÷ asignadas · toca uno para filtrar{sp.cluster ? ` (activo: ${sp.cluster}, tócalo de nuevo para quitarlo)` : ""}</span></h2>
-          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">{(d.clusters ?? []).map((c) => { const p = av(c), on = sp.cluster === c.k; return (
-            <Link key={c.k} href={qs({ cluster: on ? undefined : c.k })} scroll={false} className={`flex flex-col items-center gap-1 rounded-xl border p-3 ${on ? "border-marca ring-2 ring-marca" : "border-borde"}`}>
-              <span className="grid h-24 w-24 place-items-center rounded-full" style={{ background: `conic-gradient(${semaforo(p)} ${p * 3.6}deg, var(--color-fondo, #eee) 0)` }}>
-                <span className="grid h-[72px] w-[72px] place-items-center rounded-full bg-tarjeta text-lg font-bold tabular-nums">{p.toFixed(0)}%</span></span>
-              <b className="text-sm">{c.k}</b><span className="text-xs tabular-nums text-suave">{fmtNum(Number(c.emp))} / {fmtNum(Number(c.asig))}</span></Link>); })}</div>
-          <p className="mt-2 flex gap-3 text-xs text-suave"><span>Verde ≥ 70%</span><span>Ámbar 30–69%</span><span>Rojo &lt; 30%</span></p>
-        </section>
-        <div className="grid gap-4 lg:grid-cols-2">
-          <Barras titulo={`Avance por sub-zona (%)${sp.cluster ? ` · ${sp.cluster}` : ""}`} max={100} color={semaforo} fmt={(n) => `${n.toFixed(1)}%`} datos={(d.subzonas ?? []).map((x) => [x.k, av(x)] as [string, number])} />
-          <Barras titulo="Tipo de caja (bandejas distintas)" datos={(d.cajas ?? []).map((x) => [x.k, Number(x.n)] as [string, number])} />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <nav className="inline-flex gap-1 rounded-xl bg-tarjeta p-1">{tab(undefined, "Avance del día")}{tab("prod", "Productividad")}</nav>
+          <form className="flex flex-wrap items-center gap-2 text-sm">
+            {sp.hoja && <input type="hidden" name="hoja" value={sp.hoja} />}{sp.area && <input type="hidden" name="area" value={sp.area} />}{sp.cluster && <input type="hidden" name="cluster" value={sp.cluster} />}
+            <span className="text-suave">Días:</span>
+            {(d.dias ?? []).slice(0, 10).map((x) => <label key={x} className="flex items-center gap-1 rounded-md border border-borde bg-tarjeta px-2 py-1"><input type="checkbox" name="dia" value={x} defaultChecked={dias.includes(x)} />{x.slice(8)}/{x.slice(5, 7)}</label>)}
+            <button className="h-8 rounded-lg bg-marca px-3 font-semibold text-white">Ver</button>
+            {sp.cluster && <Link href={qs({ cluster: undefined })} scroll={false} className="rounded-md bg-marca/10 px-2 py-1 text-marca">{sp.cluster} ✕</Link>}
+          </form>
         </div>
-        <section className="rounded-xl bg-tarjeta p-5">
-          <h2 className="font-semibold">Avance de líneas por hora <span className="text-xs font-normal text-suave">· solo Completed, sin wms_api</span></h2>
-          <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm"><span>Total: <b>{fmtNum(totalDia)}</b> líneas</span><span>Promedio por corte: <b>{fmtNum(Math.round(prom))}</b></span>
-            {varia != null && <span>Último vs penúltimo: <b className={varia >= 0 ? "text-green-700" : "text-red-600"}>{varia >= 0 ? "▲" : "▼"} {Math.abs(varia).toFixed(1)}%</b></span>}</div>
-          <div className="mt-3 overflow-x-auto"><table className="w-full min-w-[560px] text-sm">
-            <thead className="bg-grafito text-white"><tr>{["Corte", "Hora", "Líneas", "Acumulado", "% del total", "Ritmo vs promedio"].map((h, i) => <th key={h} className={`px-2 py-1.5 font-semibold ${i < 2 ? "text-left" : "text-right"}`}>{h}</th>)}</tr></thead>
-            <tbody>{ph.map((x) => { acum += x.l; const r = prom ? x.l / prom : 0; return (
-              <tr key={x.h} className="border-b border-borde tabular-nums"><td className="px-2 py-1">Hora {nHora.get(x.h)}</td><td className="px-2 py-1 text-suave">{hh(x.h)}</td>
-                <td className="px-2 py-1 text-right font-semibold">{fmtNum(x.l)}</td><td className="px-2 py-1 text-right">{fmtNum(acum)}</td><td className="px-2 py-1 text-right">{totalDia ? ((acum / totalDia) * 100).toFixed(1) : 0}%</td>
-                <td className="px-2 py-1"><span className="ml-auto block h-2.5 w-40 rounded bg-fondo"><i className={`block h-2.5 rounded ${r >= 1.05 ? "bg-green-600" : r >= 0.85 ? "bg-amber-500" : "bg-red-600"}`} style={{ width: `${(x.l / maxH) * 100}%` }} /></span></td></tr>); })}</tbody>
-          </table></div>
-          <p className="mt-2 text-xs text-suave">Ritmo: verde ≥ 105% del promedio · ámbar 85–105% · rojo &lt; 85%. El ancho es relativo a la hora con más líneas.</p>
-        </section>
-        <section className="rounded-xl bg-tarjeta p-5">
-          <h2 className="font-semibold">Productividad por hora · picker × corte <span className="text-xs font-normal text-suave">· meta {META} líneas por corte</span></h2>
-          <div className="mt-3 max-h-[560px] overflow-auto"><table className="text-sm">
-            <thead className="sticky top-0 bg-grafito text-white"><tr><th className="px-2 py-1.5 text-left">Picker</th>{horas.map((x) => <th key={x.h} className="px-2 py-1.5 text-center font-semibold">Hora {x.n}<br /><span className="text-[10px] font-normal opacity-80">{hh(x.h)}</span></th>)}<th className="px-2 py-1.5 text-right">Total</th></tr></thead>
-            <tbody>{pickers.map((p) => (
-              <tr key={p.p} className="border-b border-borde tabular-nums"><td className="px-2 py-1 font-mono text-xs">{p.p}</td>
-                {horas.map((x) => { const l = p.cel.get(x.h); return <td key={x.h} className="p-0.5"><span className={`block rounded px-2 py-0.5 text-center text-xs font-semibold ${celda(l)}`}>{l ?? "·"}</span></td>; })}
-                <td className="px-2 py-1 text-right font-bold">{fmtNum(p.total)}</td></tr>))}</tbody>
-          </table></div>
-          <p className="mt-2 text-xs text-suave">Verde ≥ {META} · ámbar ≥ {Math.round(META * 0.66)} · rojo menos · gris = no pickeó en ese corte.</p>
-        </section>
-        <section className="rounded-xl bg-tarjeta p-5">
-          <h2 className="font-semibold">Productividad de pickers <span className="text-xs font-normal text-suave">· líneas por hora entre su primer y último empaque</span></h2>
-          <div className="mt-3 max-h-[480px] overflow-auto"><table className="w-full min-w-[480px] text-sm">
-            <thead className="sticky top-0 bg-grafito text-white"><tr>{["#", "Picker", "Líneas", "Bandejas", "Horas", "Líneas / hora"].map((h, i) => <th key={h} className={`px-2 py-1.5 ${i < 2 ? "text-left" : "text-right"}`}>{h}</th>)}</tr></thead>
-            <tbody>{(d.pickers ?? []).map((x, i) => (
-              <tr key={x.k} className="border-b border-borde tabular-nums"><td className="px-2 py-1 text-suave">{i + 1}</td><td className="px-2 py-1 font-mono text-xs">{x.k}</td><td className="px-2 py-1 text-right">{fmtNum(Number(x.lineas))}</td>
-                <td className="px-2 py-1 text-right">{fmtNum(Number(x.lpn))}</td><td className="px-2 py-1 text-right">{Number(x.horas).toFixed(1)}</td><td className="px-2 py-1 text-right font-bold">{Number(x.lph).toFixed(0)}</td></tr>))}</tbody>
-          </table></div>
-          <p className="mt-2 text-xs text-suave">Con pocas horas cargadas el número sale alto; se vuelve real conforme llegan más cortes del día.</p>
-        </section>
+        {!prod ? (<>
+          <section className="rounded-xl bg-tarjeta p-5">
+            <h2 className="mb-3 font-semibold">Avance por cluster <span className="text-xs font-normal text-suave">· toca uno para filtrar el tablero</span></h2>
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+              {cl.map((c) => <Gauge key={c.k} t={c.k} a={c.a} e={c.e} lpn={c.lpn} on={sp.cluster === c.k} href={qs({ cluster: sp.cluster === c.k ? undefined : c.k })} />)}
+              <Gauge t="AVANCE TOTAL" a={T.a} e={T.e} lpn={T.lpn} total />
+            </div>
+            <p className="mt-2 flex gap-3 text-xs text-suave"><span>Verde ≥ 70%</span><span>Ámbar 30–69%</span><span>Rojo &lt; 30%</span></p>
+          </section>
+          <section className="rounded-xl bg-tarjeta p-5">
+            <h2 className="mb-3 font-semibold">Asignación de líneas por cluster y área</h2>
+            <div className="overflow-x-auto"><table className="w-full text-[12.5px] tabular-nums">
+              <thead><tr><th rowSpan={2} className={`${th} text-left`}>Área</th>{[...ks, "Total"].map((k) => <th key={k} colSpan={4} className={`${th} border-l-2 border-tarjeta text-center`}>{k}</th>)}</tr>
+                <tr>{[...ks, "Total"].map((k) => ["Asig.", "Empac.", "Pend.", "%"].map((h) => <th key={k + h} className={`${th} text-right`}>{h}</th>))}</tr></thead>
+              <tbody>{[...areas, ""].map((a) => {
+                const tot = a === "", vals = ks.map((k) => { const xs = M.filter((x) => x.k === k && (tot || x.a === a)); return [xs.reduce((t, x) => t + x.asig, 0), xs.reduce((t, x) => t + x.emp, 0)]; });
+                const sa = vals.reduce((t, v) => t + v[0], 0), se = vals.reduce((t, v) => t + v[1], 0);
+                return (<tr key={a || "T"} className={`border-b border-borde text-right ${tot ? "bg-grafito/10 font-bold" : ""}`}>
+                  <td className="whitespace-nowrap px-2 py-1 text-left font-semibold">{tot ? "Total" : a}</td>
+                  {[...vals, [sa, se]].flatMap(([va, ve], i) => [<td key={`${i}a`} className="border-l-2 border-borde px-2 py-1">{va ? fmtNum(va) : ""}</td>, <td key={`${i}e`} className="px-2 py-1">{va ? fmtNum(ve) : ""}</td>,
+                    <td key={`${i}p`} className="px-2 py-1">{va ? fmtNum(va - ve) : ""}</td>, <td key={`${i}c`} className="px-1 py-1"><Pill e={ve} a={va} /></td>])}
+                </tr>); })}</tbody>
+            </table></div>
+          </section>
+          <div className="grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+            <section className="min-w-0 rounded-xl bg-tarjeta p-5">
+              <h2 className="mb-3 font-semibold">Avance por hora · líneas empacadas por área</h2>
+              {(() => { const mx = Math.max(1, ...AH.map((x) => x.l)); return (
+                <div className="overflow-x-auto"><table className="w-full text-[12.5px] tabular-nums">
+                  <thead><tr><th className={`${th} text-left`}>Área</th>{horas.map((h) => <th key={h} className={`${th} text-right`}>{h}–{h + 1}{h === Math.floor(hCorte) ? " ⏳" : ""}</th>)}<th className={`${th} text-right`}>Total</th></tr></thead>
+                  <tbody>{[...areas, ""].map((a) => { const tot = a === ""; let t = 0; return (
+                    <tr key={a || "T"} className={`border-b border-borde text-right ${tot ? "bg-grafito/10 font-bold" : ""}`}><td className="whitespace-nowrap px-2 py-1 text-left font-semibold">{tot ? "Total" : a}</td>
+                      {horas.map((h) => { const v = AH.filter((x) => x.h === h && (tot || x.a === a)).reduce((s2, x) => s2 + x.l, 0); t += v; return (
+                        <td key={h} className="px-2 py-1 font-semibold" style={!tot && v ? { background: `rgba(232,108,0,${0.12 + (0.75 * v) / mx})`, color: v / mx > 0.55 ? "white" : undefined } : undefined}>{v ? fmtNum(v) : ""}</td>); })}
+                      <td className="px-2 py-1 font-bold">{fmtNum(t)}</td></tr>); })}</tbody>
+                </table></div>); })()}
+              <p className="mt-2 text-xs text-suave">Más intenso = más líneas. ⏳ = hora en curso (incompleta).</p>
+            </section>
+            <section className="rounded-xl bg-tarjeta p-5">
+              <h2 className="mb-3 font-semibold">Avance general por área</h2>
+              {areas.map((a) => { const xs = M.filter((x) => x.a === a), A = xs.reduce((t, x) => t + x.asig, 0), E = xs.reduce((t, x) => t + x.emp, 0), p = pc(E, A); return (
+                <div key={a} className="my-2 grid grid-cols-[140px_1fr_56px] items-center gap-3 text-sm"><span><b>{a}</b><br /><span className="text-xs text-suave">{fmtNum(E)} / {fmtNum(A)}</span></span>
+                  <span className="h-3 overflow-hidden rounded bg-fondo"><i className="block h-full" style={{ width: `${p}%`, background: sem(p) }} /></span><b className="text-right">{p.toFixed(1)}%</b></div>); })}
+            </section>
+          </div>
+          <section className="rounded-xl bg-tarjeta p-5">
+            <h2 className="mb-1 font-semibold">Avance por sub-zona <span className="text-xs font-normal text-suave">· «en proceso» = bandejas que aún no están Completed</span></h2>
+            <div className="mt-2 overflow-x-auto"><table className="w-full min-w-[680px] text-[12.5px] tabular-nums">
+              <thead><tr>{["Área / sub-zona", "Lín. asig.", "Lín. empac.", "Avance", "Completadas", "En proceso (LPN)", "Lín. pendientes"].map((h, i) => <th key={h} className={`${th} ${i ? "text-right" : "text-left"}`}>{h}</th>)}</tr></thead>
+              <tbody>{areas.map((a) => { const xs = (d.subzonas ?? []).filter((x) => x.a === a).map((x) => ({ s: x.s, asig: N(x.asig), emp: N(x.emp), comp: N(x.comp), proc: N(x.proc) })).sort((p, q) => q.proc - p.proc);
+                const t = xs.reduce((r, x) => ({ asig: r.asig + x.asig, emp: r.emp + x.emp, comp: r.comp + x.comp, proc: r.proc + x.proc }), { asig: 0, emp: 0, comp: 0, proc: 0 });
+                const fila = (k: string, x: typeof t, area: boolean) => (
+                  <tr key={(area ? "A" : "") + a + k} className={`border-b border-borde text-right ${area ? "bg-grafito/10 font-bold" : ""}`}><td className={`whitespace-nowrap px-2 py-1 text-left ${area ? "" : "pl-6"}`}>{k}</td>
+                    <td className="px-2 py-1">{fmtNum(x.asig)}</td><td className="px-2 py-1">{fmtNum(x.emp)}</td>
+                    <td className="px-2 py-1"><span className="flex items-center justify-end gap-2"><i className="block h-2 w-24 overflow-hidden rounded bg-fondo"><i className="block h-full" style={{ width: `${pc(x.emp, x.asig)}%`, background: sem(pc(x.emp, x.asig)) }} /></i><span className="w-12">{pc(x.emp, x.asig).toFixed(1)}%</span></span></td>
+                    <td className="px-2 py-1">{fmtNum(x.comp)}</td><td className={`px-2 py-1 font-bold ${x.proc ? "text-marca" : "text-green-700"}`}>{x.proc ? fmtNum(x.proc) : "✓ 0"}</td>
+                    <td className={`px-2 py-1 ${x.asig - x.emp ? "font-semibold text-marca" : ""}`}>{fmtNum(x.asig - x.emp)}</td></tr>);
+                return [fila(`${a} · ${xs.length} sub-zonas`, t, true), ...xs.map((x) => fila(x.s, x, false))]; })}</tbody>
+            </table></div>
+          </section>
+        </>) : (() => {
+          const P = (d.pickers ?? []).map((x) => ({ ...x, l: N(x.l), b: N(x.b), hs: N(x.hs) }));
+          const info = areas.map((a) => {
+            const xs = M.filter((x) => x.a === a), A = xs.reduce((t, x) => t + x.asig, 0), E = xs.reduce((t, x) => t + x.emp, 0);
+            const hs = AH.filter((x) => x.a === a && x.h < Math.floor(hCorte)).sort((p, q) => p.h - q.h).slice(-2);
+            const ritmo = hs.length ? hs.reduce((t, x) => t + x.l, 0) / hs.length : 0;
+            const np = new Set(P.filter((x) => x.a === a && Object.keys(x.hh ?? {}).some((h) => hs.some((y) => y.h === Number(h)))).map((x) => x.u)).size;
+            const pend = A - E;
+            return { a, A, E, p: pc(E, A), ritmo, np, pend, cierre: pend <= 0 ? "Cerrado" : ritmo ? hhmm(hCorte + pend / ritmo) : "Sin ritmo", auto: !P.some((x) => x.a === a) };
+          });
+          const sel = info.find((x) => x.a === sp.area) ?? info.find((x) => !x.auto) ?? info[0];
+          const ps = P.filter((x) => x.a === sel?.a).map((x) => ({ ...x, lph: x.hs > 0.25 ? x.l / x.hs : null })).sort((p, q) => (q.lph ?? -1) - (p.lph ?? -1));
+          const hsP = [...new Set(ps.flatMap((x) => Object.keys(x.hh ?? {}).map(Number)))].sort((a, b) => a - b);
+          const conL = ps.filter((x) => x.lph != null), prom = conL.length ? conL.reduce((t, x) => t + (x.lph ?? 0), 0) / conL.length : 0;
+          return (<>
+            <section className="rounded-xl bg-tarjeta p-5">
+              <h2 className="font-semibold">Productividad por área y cierre estimado</h2>
+              <p className="text-xs text-suave">Ritmo = líneas empacadas por hora en las 2 últimas horas completas. Cierre estimado = último corte + pendientes ÷ ritmo. Toca un área para ver sus pickers.</p>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{info.map((x) => (
+                <Link key={x.a} href={qs({ area: x.a })} scroll={false} className={`grid gap-2 rounded-xl border p-3.5 ${sel?.a === x.a ? "border-marca ring-2 ring-marca" : "border-borde"}`}>
+                  <span className="flex justify-between font-bold"><span>{x.a}</span><span className="rounded-full px-2 py-0.5 text-[11px] text-white" style={{ background: sem(x.p) }}>{x.p.toFixed(1)}%</span></span>
+                  <span className="h-2 overflow-hidden rounded bg-fondo"><i className="block h-full" style={{ width: `${x.p}%`, background: sem(x.p) }} /></span>
+                  <span className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-suave">
+                    <span>Ritmo actual<b className="block text-base text-texto tabular-nums">{fmtNum(Math.round(x.ritmo))} lín/h</b></span>
+                    <span>Pickers activos<b className="block text-base text-texto">{x.auto ? "—" : x.np}</b></span>
+                    <span>Por picker<b className="block text-base text-texto tabular-nums">{x.auto ? "automático" : x.np ? `${fmtNum(Math.round(x.ritmo / x.np))} lín/h` : "—"}</b></span>
+                    <span>Pendientes<b className="block text-base text-texto tabular-nums">{fmtNum(x.pend)} lín</b></span></span>
+                  <span className="border-t border-dashed border-borde pt-2 text-sm">Cierre estimado: <b className="text-lg">{x.cierre}</b></span>
+                </Link>))}</div>
+            </section>
+            <section className="rounded-xl bg-tarjeta p-5">
+              <h2 className="font-semibold">Productividad de pickers · {sel?.a}</h2>
+              {sel?.auto ? <p className="mt-2 rounded-lg bg-fondo p-3 text-sm">Esta área se empaca con el usuario del sistema (wms_api): no hay productividad por persona. Ritmo del área: <b>{fmtNum(Math.round(sel.ritmo))} líneas/hora</b>.</p> : (<>
+                <p className="text-xs text-suave">{ps.length} pickers · promedio {fmtNum(Math.round(prom))} líneas/hora por persona · meta {META}</p>
+                <div className="mt-3 max-h-[640px] overflow-auto"><table className="w-full min-w-[640px] text-[12.5px] tabular-nums">
+                  <thead className="sticky top-0"><tr>{["#", "Picker", "Líneas", "Bandejas", "Horas", "Líneas / hora"].map((h, i) => <th key={h} className={`${th} ${i < 2 ? "text-left" : "text-right"}`}>{h}</th>)}
+                    {hsP.map((h) => <th key={h} className={`${th} text-center`}>{h}–{h + 1}{h === Math.floor(hCorte) ? " ⏳" : ""}</th>)}</tr></thead>
+                  <tbody>{ps.map((x, i) => (
+                    <tr key={x.u} className="border-b border-borde text-right"><td className="px-2 py-1 text-left text-suave">{i + 1}</td>
+                      <td className="px-2 py-1 text-left"><b>{x.n}</b>{x.n !== x.u && <span className="block font-mono text-[10px] text-suave">{x.u}</span>}</td>
+                      <td className="px-2 py-1">{fmtNum(x.l)}</td><td className="px-2 py-1">{fmtNum(x.b)}</td><td className="px-2 py-1">{x.hs.toFixed(1)}</td>
+                      <td className="px-2 py-1">{x.lph != null ? <span className="flex items-center justify-end gap-2"><i className="block h-2 w-20 overflow-hidden rounded bg-fondo"><i className="block h-full" style={{ width: `${Math.min(100, (x.lph / 200) * 100)}%`, background: semM(x.lph) }} /></i><b>{fmtNum(Math.round(x.lph))}</b></span> : <span className="text-suave">poco tiempo</span>}</td>
+                      {hsP.map((h) => { const v = N(x.hh?.[h]); return <td key={h} className="p-0.5 text-center"><span className="inline-block min-w-[36px] rounded px-1 font-semibold" style={v ? { background: semM(v), color: "white" } : undefined}>{v ? fmtNum(v) : "·"}</span></td>; })}</tr>))}</tbody>
+                </table></div>
+                <p className="mt-2 flex flex-wrap gap-3 text-xs text-suave"><span>Verde ≥ {META} lín/h (meta)</span><span>Ámbar ≥ {Math.round(META * 0.66)}</span><span>Rojo menos</span><span>· = no pickeó esa hora</span><span>⏳ = hora en curso</span></p>
+              </>)}
+            </section>
+          </>);
+        })()}
       </>)}
     </div>
   );
