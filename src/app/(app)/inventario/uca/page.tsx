@@ -49,11 +49,8 @@ export default async function Uca({ searchParams }: { searchParams: Promise<{ ar
             <div key={t} className="text-center"><p className="bg-grafito py-1 text-xs font-semibold text-white">{t}</p><p className={`py-3 text-xl font-bold tabular-nums ${c}`}>{v}</p></div>))}
         </section>
         <div className="grid gap-4 lg:grid-cols-2">
-          <Barras titulo="UCA por área (%)" max={100} color={color} fmt={(n) => `${n.toFixed(1)}%`} datos={(d.areas ?? []).map((x) => [x.k, pct(x.oc, x.pos)] as [string, number])}
-            enlace={(a) => `?${new URLSearchParams({ ...(sp.altura ? { altura: sp.altura } : {}), area: a })}`} leyenda={<><span>Verde &lt; 70%</span><span>Ámbar 70–85%</span><span>Rojo ≥ 85% (casi lleno)</span></>} />
           {sp.pasillo && <Barras titulo={`UCA por bahía · ${sp.pasillo} (%)`} max={100} color={color} fmt={(n) => `${n.toFixed(1)}%`} datos={(d.bahias ?? []).map((x) => [`Bahía ${String(x.k).padStart(2, "0")}`, pct(x.oc, x.pos)] as [string, number])}
             enlace={(b) => `?${new URLSearchParams({ ...Object.fromEntries(Object.entries(sp).filter(([kk, v]) => kk !== "bahia" && v) as [string, string][]), bahia: String(Number(b.replace("Bahía ", ""))) })}`} />}
-          <Barras titulo="UCA por nivel (%)" max={100} color={color} fmt={(n) => `${n.toFixed(1)}%`} datos={(d.niveles ?? []).map((x) => [`Nivel ${x.k}`, pct(x.oc, x.pos)] as [string, number])} />
         </div>
         <Planta pasillos={plano} sp={sp} />
         <div id="rack" className="scroll-mt-4"><Rack key={sp.pasillo ?? ""} inicial={sp.pasillo} pasillos={todos} /></div>
