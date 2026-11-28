@@ -40,8 +40,8 @@ export function Rack({ pasillos, inicial }: { pasillos: { k: string; a: string; 
           <table className="border-collapse">
             <tbody>
               {niveles.map((n) => (
-                <tr key={n} className="h-7">
-                  <td className="sticky left-0 bg-tarjeta pr-2 text-right text-[10px] text-suave">Nv {n}</td>
+                <tr key={n} className="h-8">
+                  <td className="sticky left-0 whitespace-nowrap bg-tarjeta pr-2 text-right text-[10px] leading-none text-suave">Nv {n}</td>
                   {bahias.map((b) => { const cs = celdas.filter((c) => c.bahia === b && c.nivel === n); return (
                     <td key={b} className={`border-x-2 border-tarjeta px-[3px] py-[2px] align-middle ${bahias.indexOf(b) % 2 ? "bg-fondo" : "bg-grafito/10"}`}>
                       <div className="flex gap-[2px]">{cs.length ? cs.map((c) => (
@@ -50,15 +50,16 @@ export function Rack({ pasillos, inicial }: { pasillos: { k: string; a: string; 
                           style={{ background: tono(c) }} />)) : <span className="block h-5 w-4" />}</div>
                     </td>); })}
                 </tr>))}
-              <tr className="h-7"><td />{bahias.map((b, i) => <td key={b} className={`border-x-2 border-tarjeta text-center text-[10px] font-semibold ${i % 2 ? "bg-fondo" : "bg-grafito/10"}`}>B{String(b).padStart(2, "0")}</td>)}</tr>
+              <tr className="h-8"><td />{bahias.map((b, i) => <td key={b} className={`border-x-2 border-tarjeta text-center text-[10px] font-semibold ${i % 2 ? "bg-fondo" : "bg-grafito/10"}`}>B{String(b).padStart(2, "0")}</td>)}</tr>
             </tbody>
           </table>
         </div>
         <div>
           <table className="w-full"><tbody>
             {niveles.map((n) => { const cs = celdas.filter((c) => c.nivel === n), v = cs.length ? (cs.filter((c) => c.unidades > 0).length / cs.length) * 100 : 0; return (
-              <tr key={n} className="h-7"><td className="w-full pr-2"><div className="relative h-2.5 rounded bg-fondo"><i className={`absolute inset-y-0 left-0 rounded ${v >= 85 ? "bg-red-600" : v >= 70 ? "bg-amber-500" : "bg-green-600"}`} style={{ width: `${v}%` }} /></div></td>
+              <tr key={n} className="h-8"><td className="whitespace-nowrap pr-2 text-[10px] leading-none text-suave">Nv {n}</td><td className="w-full pr-2"><div className="relative h-2.5 rounded bg-fondo"><i className={`absolute inset-y-0 left-0 rounded ${v >= 85 ? "bg-red-600" : v >= 70 ? "bg-amber-500" : "bg-green-600"}`} style={{ width: `${v}%` }} /></div></td>
                 <td className="whitespace-nowrap text-right text-[11px] tabular-nums">{v.toFixed(1)}%</td></tr>); })}
+            <tr className="h-8"><td /><td /><td /></tr>
           </tbody></table>
           <p className="mt-2 text-sm font-semibold">UCA por nivel · {pas}</p>
           <p className="flex flex-wrap gap-x-3 text-[11px] text-suave"><span>Verde &lt; 70%</span><span>Ámbar 70–85%</span><span>Rojo ≥ 85%</span></p></div>
