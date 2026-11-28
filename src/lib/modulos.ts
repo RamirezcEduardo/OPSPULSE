@@ -17,11 +17,11 @@ export const GRUPOS: { titulo: string; items: { href: string; label: string }[] 
     { href: "/inventario/uca", label: "UCA almacén" },
   ] },
   { titulo: "Seguimiento de operaciones", items: [
-    { href: "/operaciones/recepcion", label: "Auditoría de recepción" },
-    { href: "/operaciones/almacen", label: "Auditoría de almacén" },
-    { href: "/operaciones/reabasto", label: "Auditoría de reabasto" },
-    { href: "/operaciones/picking", label: "Auditoría de picking" },
-    { href: "/operaciones/despacho", label: "Auditoría de despacho" },
+    { href: "/operaciones/recepcion", label: "Recepción" },
+    { href: "/operaciones/almacen", label: "Almacén" },
+    { href: "/operaciones/reabasto", label: "Reabasto" },
+    { href: "/operaciones/picking", label: "Picking" },
+    { href: "/operaciones/despacho", label: "Despacho" },
   ] },
   { titulo: "Control de búsqueda de incidencias", items: [
     { href: "/busqueda/resumen", label: "Resumen" },
