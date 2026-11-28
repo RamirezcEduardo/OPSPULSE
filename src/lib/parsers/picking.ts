@@ -7,6 +7,9 @@ export function horaIso(v?: string): string | null {
   const m = String(v ?? "").match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
   return m ? `${m[3]}-${p2(m[2])}-${p2(m[1])}T${p2(m[4])}:${m[5]}:${m[6] ?? "00"}` : null;
 }
+/** Áreas del WMS → nombre operativo del CD. */
+const AREAS: Record<string, string> = { MZ_CASES: "MEZZANINE", MEZZANINE: "MEZZANINE", "FULL LPN": "ALMACEN", "FULL LPN CASE": "ALMACEN", "KNAPP MAN": "KNAPP MANUAL", SDA: "KNAPP AUTOMATIZADO", OTRO: "RESERVA", REFRIGERADOS: "CAMARA FRIA" };
+export const areaPicking = (a?: string) => { const x = String(a ?? "").toUpperCase().trim(); return AREAS[x] ?? x; };
 export function mapearPicking(filas: Record<string, string>[]): FilaPicking[] {
   const m = new Map<string, FilaPicking>();
   for (const r of filas) {
@@ -14,7 +17,7 @@ export function mapearPicking(filas: Record<string, string>[]): FilaPicking[] {
     const a = r["AÑO"] ?? r["ANO"], me = r["MES"], d = r["DIA"];
     if (!lpn || !a || !me || !d) continue;
     m.set(lpn, {
-      nro_lpn: lpn, fecha: `${a}-${p2(me)}-${p2(d)}`, area: (r["AREA"] ?? "").toUpperCase().trim(), sub_area: (r["SUB_AREA"] ?? "").trim(),
+      nro_lpn: lpn, fecha: `${a}-${p2(me)}-${p2(d)}`, area: areaPicking(r["AREA"]), sub_area: (r["SUB_AREA"] ?? "").trim(),
       cluster: (r["CLUSTER"] ?? "").trim(), estado: (r["ESTADO"] ?? "").trim(), lineas: n(r["LINEAS"]), und_asig: n(r["UND ASIG"]), und_empac: n(r["UND EMPAC"]),
       usua_pick: (r["USUA PICK"] ?? "").trim(), tipo_caja: (r["#CAJA"] ?? "").trim(), hora_empac: horaIso(r["HORA2"]),
     });
