@@ -28,7 +28,7 @@ function Gauge({ t, a, e, lpn, total, href, on }: { t: string; a: number; e: num
       <svg viewBox="0 0 180 104" className="mx-auto w-full max-w-[170px]">
         <path d="M20 90 A70 70 0 0 1 160 90" fill="none" stroke="currentColor" strokeOpacity=".12" strokeWidth="18" />
         {p > 0 && <path d={`M20 90 A70 70 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}`} fill="none" stroke={total ? "#e86c00" : sem(p)} strokeWidth="18" />}
-        <text x="90" y="86" textAnchor="middle" fontSize="26" fontWeight="800" fill="currentColor">{p.toFixed(1)}%</text>
+        <text x="90" y="86" textAnchor="middle" fontSize="24" fontWeight="800" fill="currentColor">{p.toFixed(2)}%</text>
       </svg>
       <div className="flex justify-between text-xs text-suave tabular-nums"><span>Asig. <b className="text-texto">{fmtNum(a)}</b></span><span>Empac. <b className="text-texto">{fmtNum(e)}</b></span></div>
       <div className="flex justify-between text-xs text-suave tabular-nums"><span>Pend. <b className="text-texto">{fmtNum(a - e)}</b></span><span>Bultos <b className="text-texto">{fmtNum(lpn)}</b></span></div>
