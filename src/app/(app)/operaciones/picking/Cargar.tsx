@@ -18,11 +18,12 @@ export function CargarPicking({ admin }: { admin: boolean }) {
     try {
       const xs = mapearPicking(await leerArchivo(f));
       if (!xs.length) throw new Error("No encontré filas de picking (columnas AÑO, MES, DIA, NRO LPN…). Si llegó en .zip, descomprímelo primero.");
+      const desde = new Date().toISOString();
       for (let i = 0; i < xs.length; i += 2000) {
         setPaso(`Guardando ${fmtNum(Math.min(i + 2000, xs.length))} / ${fmtNum(xs.length)}…`);
         const r = await pickingGuardar(xs.slice(i, i + 2000)); if (!r.ok) throw new Error(r.mensaje);
       }
-      await pickingCerrar(f.name, xs.length);
+      await pickingCerrar(f.name, xs.length, xs[0].fecha, desde);
       setMsg({ ok: true, t: `${fmtNum(xs.length)} bandejas actualizadas ✓` }); router.refresh();
     } catch (e) { setMsg({ ok: false, t: (e as Error).message }); } finally { setPaso(null); }
   }

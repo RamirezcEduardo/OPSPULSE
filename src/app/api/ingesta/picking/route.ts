@@ -13,11 +13,13 @@ export async function POST(req: Request) {
   const filas = mapearPicking(parseCSV(await req.text()));
   if (!filas.length) return NextResponse.json({ ok: false, error: "Archivo sin filas de picking" }, { status: 400 });
   const s = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false } });
+  const desde = new Date().toISOString();
   let n = 0;
   for (let i = 0; i < filas.length; i += 3000) {
     const { data, error } = await s.rpc("picking_guardar", { p_filas: filas.slice(i, i + 3000), p_token: token });
     if (error) return NextResponse.json({ ok: false, error: error.message }, { status: error.message.includes("Token") ? 401 : 500 });
     n += Number(data ?? 0);
   }
-  return NextResponse.json({ ok: true, filas: filas.length, guardadas: n });
+  const { data: q } = await s.rpc("picking_cerrar_dia", { p_fecha: filas[0].fecha, p_desde: desde, p_token: token });
+  return NextResponse.json({ ok: true, filas: filas.length, guardadas: n, quitadas: Number(q ?? 0) });
 }

@@ -9,8 +9,9 @@ export async function pickingGuardar(filas: FilaPicking[]) {
   const { data, error } = await s.rpc("picking_guardar", { p_filas: filas });
   return error ? { ok: false, mensaje: error.message, n: 0 } : { ok: true, mensaje: "", n: Number(data ?? 0) };
 }
-export async function pickingCerrar(archivo: string, n: number) {
+export async function pickingCerrar(archivo: string, n: number, fecha?: string, desde?: string) {
   const s = await createClient();
+  if (fecha && desde) await s.rpc("picking_cerrar_dia", { p_fecha: fecha, p_desde: desde });
   const { data: cl } = await s.auth.getClaims();
   await s.from("carga").insert({ fuente: "CONTEO", archivo: `PICKING · ${archivo}`, filas: n, insertadas: n, cargado_por: cl?.claims?.sub });
   revalidatePath("/operaciones/picking");
