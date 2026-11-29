@@ -5,12 +5,13 @@ import { fmtNum } from "@/lib/formato";
 import { CargarPicking } from "./Cargar";
 
 export const dynamic = "force-dynamic";
-type D = { dias: string[] | null; actualizado: string | null; corte: string | null;
+type D = { dias: string[] | null; dia: string | null; actualizado: string | null; corte: string | null;
   clusters: { k: string; asig: number; emp: number | null; lpn: number }[] | null;
   matriz: { a: string; k: string; asig: number; emp: number | null }[] | null;
   subzonas: { a: string; s: string; asig: number; emp: number | null; comp: number; proc: number }[] | null;
   area_hora: { a: string; h: number; l: number }[] | null;
-  pickers: { a: string; u: string; n: string; l: number; b: number; hs: number; hh: Record<string, number> }[] | null };
+  pickers: { a: string; u: string; n: string; l: number; b: number; hs: number; hh: Record<string, number> }[] | null;
+  incompletas: { lpn: string; a: string; s: string; k: string; e: string; l: number; asig: number; emp: number; falta: number; picker: string | null; hora: string | null }[] | null };
 
 const META = 120;
 const pc = (e: number, a: number) => (a ? (e / a) * 100 : 0);
@@ -37,17 +38,16 @@ function Gauge({ t, a, e, lpn, total, href, on }: { t: string; a: number; e: num
 }
 const Pill = ({ e, a }: { e: number; a: number }) => (a ? <span className="inline-block min-w-[52px] rounded px-1.5 py-0.5 text-center font-bold text-white" style={{ background: sem(pc(e, a)) }}>{pc(e, a).toFixed(1)}%</span> : null);
 
-export default async function Picking({ searchParams }: { searchParams: Promise<{ hoja?: string; area?: string; dia?: string | string[]; cluster?: string }> }) {
+export default async function Picking({ searchParams }: { searchParams: Promise<{ hoja?: string; area?: string; dia?: string; cluster?: string }> }) {
   const sp = await searchParams;
-  const dias = ([] as string[]).concat(sp.dia ?? []).filter(Boolean);
   const s = await createClient();
   const { nivel, rol } = await obtenerPermisos();
-  const { data } = await s.rpc("picking_dash", { p_dias: dias.length ? dias : null, p_cluster: sp.cluster || null });
+  const { data } = await s.rpc("picking_dash", { p_dia: sp.dia || null, p_cluster: sp.cluster || null });
   const d = data as D | null;
   const prod = sp.hoja === "prod";
   const qs = (o: Record<string, string | undefined>) => {
-    const u = new URLSearchParams(); const m = { hoja: sp.hoja, area: sp.area, cluster: sp.cluster, ...o };
-    Object.entries(m).forEach(([k, v]) => v && u.set(k, v)); dias.forEach((x) => u.append("dia", x)); return `?${u}`;
+    const u = new URLSearchParams(); const m = { hoja: sp.hoja, area: sp.area, cluster: sp.cluster, dia: sp.dia, ...o };
+    Object.entries(m).forEach(([k, v]) => v && u.set(k, v)); return `?${u}`;
   };
   const cl = (d?.clusters ?? []).map((c) => ({ k: c.k, a: N(c.asig), e: N(c.emp), lpn: N(c.lpn) }));
   const T = cl.reduce((t, c) => ({ a: t.a + c.a, e: t.e + c.e, lpn: t.lpn + c.lpn }), { a: 0, e: 0, lpn: 0 });
@@ -65,22 +65,36 @@ export default async function Picking({ searchParams }: { searchParams: Promise<
     <div className="flex flex-col gap-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div><p className="text-sm text-suave">Seguimiento de operaciones</p><h1 className="text-2xl font-extrabold">Picking</h1>
-          <p className="text-sm text-suave">Avance = líneas empacadas (Completed) ÷ líneas asignadas</p></div>
+          <p className="text-sm text-suave">Avance = líneas de bansas terminadas (Completed o Empacado) ÷ líneas asignadas</p></div>
         {corte && <p className="text-right text-xs text-suave">Hora último picking<br /><b className="text-base text-texto">{corte.toISOString().slice(8, 10)}/{corte.toISOString().slice(5, 7)} {corte.toISOString().slice(11, 16)}</b></p>}
       </header>
       {nivel("/cargas") === "editar" && <CargarPicking admin={rol === "admin"} />}
       {!d?.dias?.length ? <p className="rounded-xl bg-tarjeta p-6 text-sm text-suave">Aún no llega data de picking.</p> : (<>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <nav className="inline-flex gap-1 rounded-xl bg-tarjeta p-1">{tab(undefined, "Avance del día")}{tab("prod", "Productividad")}</nav>
+          <nav className="inline-flex gap-1 rounded-xl bg-tarjeta p-1">{tab(undefined, "Avance del día")}{tab("prod", "Productividad")}{tab("inc", `Bansas incompletas${d.incompletas?.length ? ` (${d.incompletas.length})` : ""}`)}</nav>
           <form className="flex flex-wrap items-center gap-2 text-sm">
             {sp.hoja && <input type="hidden" name="hoja" value={sp.hoja} />}{sp.area && <input type="hidden" name="area" value={sp.area} />}{sp.cluster && <input type="hidden" name="cluster" value={sp.cluster} />}
-            <span className="text-suave">Días:</span>
-            {(d.dias ?? []).slice(0, 10).map((x) => <label key={x} className="flex items-center gap-1 rounded-md border border-borde bg-tarjeta px-2 py-1"><input type="checkbox" name="dia" value={x} defaultChecked={dias.includes(x)} />{x.slice(8)}/{x.slice(5, 7)}</label>)}
+            <label className="flex items-center gap-2 text-suave">Día
+              <select name="dia" defaultValue={d.dia ?? ""} className="h-8 rounded-lg border border-borde bg-tarjeta px-2 text-texto">{(d.dias ?? []).map((x, i) => <option key={x} value={i ? x : ""}>{x.slice(8)}/{x.slice(5, 7)}/{x.slice(0, 4)}{i ? "" : " · hoy"}</option>)}</select></label>
             <button className="h-8 rounded-lg bg-marca px-3 font-semibold text-white">Ver</button>
             {sp.cluster && <Link href={qs({ cluster: undefined })} scroll={false} className="rounded-md bg-marca/10 px-2 py-1 text-marca">{sp.cluster} ✕</Link>}
           </form>
         </div>
-        {!prod ? (<>
+        {sp.hoja === "inc" ? (() => { const I = (d.incompletas ?? []).map((x) => ({ ...x, asig: N(x.asig), emp: N(x.emp), falta: N(x.falta), l: N(x.l) }));
+          const porA = [...new Set(I.map((x) => x.a))].map((a) => { const xs = I.filter((x) => x.a === a); return { a, n: xs.length, falta: xs.reduce((t, x) => t + x.falta, 0) }; }).sort((p, q) => q.falta - p.falta);
+          return (<section className="rounded-xl bg-tarjeta p-5">
+            <h2 className="font-semibold">Análisis de bansas incompletas</h2>
+            <p className="text-xs text-suave">Bansas con ESTADO2 = Empacado (recorrido terminado, cuentan al 100% en el avance) pero con menos unidades empacadas que asignadas.</p>
+            <div className="mt-3 flex flex-wrap gap-2">{porA.map((x) => <span key={x.a} className="rounded-lg border border-borde px-3 py-1.5 text-sm"><b>{x.a}</b> · {x.n} bansas · <b className="text-marca">{fmtNum(x.falta)} und</b> sin empacar</span>)}</div>
+            {!I.length ? <p className="mt-3 text-sm text-green-700">Sin bansas incompletas ✓</p> : (
+              <div className="mt-3 max-h-[640px] overflow-auto"><table className="w-full min-w-[820px] text-[12.5px] tabular-nums">
+                <thead className="sticky top-0"><tr>{["Bansa (LPN)", "Área", "Sub-zona", "Cluster", "Estado", "Picker", "Hora", "Líneas", "Und. asig.", "Und. empac.", "No empacado"].map((h, i) => <th key={h} className={`${th} ${i < 7 ? "text-left" : "text-right"}`}>{h}</th>)}</tr></thead>
+                <tbody>{I.map((x) => (
+                  <tr key={x.lpn} className="border-b border-borde"><td className="px-2 py-1 font-mono text-xs">{x.lpn}</td><td className="px-2 py-1">{x.a}</td><td className="px-2 py-1">{x.s}</td><td className="px-2 py-1">{x.k}</td>
+                    <td className="px-2 py-1 text-xs">{x.e}</td><td className="px-2 py-1">{x.picker ?? "—"}</td><td className="px-2 py-1">{x.hora?.slice(11, 16) ?? "—"}</td>
+                    <td className="px-2 py-1 text-right">{x.l}</td><td className="px-2 py-1 text-right">{fmtNum(x.asig)}</td><td className="px-2 py-1 text-right">{fmtNum(x.emp)}</td><td className="px-2 py-1 text-right font-bold text-marca">{fmtNum(x.falta)}</td></tr>))}</tbody>
+              </table></div>)}
+          </section>); })() : !prod ? (<>
           <section className="rounded-xl bg-tarjeta p-5">
             <h2 className="mb-3 font-semibold">Avance por cluster <span className="text-xs font-normal text-suave">· toca uno para filtrar el tablero</span></h2>
             <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">

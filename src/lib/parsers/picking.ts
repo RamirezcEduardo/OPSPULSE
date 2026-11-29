@@ -1,5 +1,5 @@
 /** DATA PICKING FAP (Inka2/Logfire): 1 fila = 1 bandeja (NRO LPN). Solo guarda las columnas que usan los dashboards. */
-export type FilaPicking = { nro_lpn: string; fecha: string; area: string; sub_area: string; cluster: string; estado: string; lineas: number; und_asig: number; und_empac: number; usua_pick: string; tipo_caja: string; hora_empac: string | null };
+export type FilaPicking = { nro_lpn: string; fecha: string; area: string; sub_area: string; cluster: string; estado: string; estado2: string; lineas: number; und_asig: number; und_empac: number; usua_pick: string; tipo_caja: string; hora_empac: string | null };
 const n = (v?: string) => { const x = Number(String(v ?? "").replace(/,/g, "")); return Number.isFinite(x) ? Math.round(x) : 0; };
 const p2 = (v?: string) => String(v ?? "").padStart(2, "0");
 /** "28/11/2026 15:04:01" → "2026-11-28T15:04:01" (hora local) */
@@ -18,9 +18,13 @@ export function mapearPicking(filas: Record<string, string>[]): FilaPicking[] {
     if (!lpn || !a || !me || !d) continue;
     m.set(lpn, {
       nro_lpn: lpn, fecha: `${a}-${p2(me)}-${p2(d)}`, area: areaPicking(r["AREA"]), sub_area: (r["SUB_AREA"] ?? "").trim(),
-      cluster: (r["CLUSTER"] ?? "").trim(), estado: (r["ESTADO"] ?? "").trim(), lineas: n(r["LINEAS"]), und_asig: n(r["UND ASIG"]), und_empac: n(r["UND EMPAC"]),
+      cluster: (r["CLUSTER"] ?? "").trim(), estado: (r["ESTADO"] ?? "").trim(), estado2: (r["ESTADO2"] ?? "").trim(), lineas: n(r["LINEAS"]), und_asig: n(r["UND ASIG"]), und_empac: n(r["UND EMPAC"]),
       usua_pick: (r["USUA PICK"] ?? "").trim(), tipo_caja: (r["#CAJA"] ?? "").trim(), hora_empac: horaIso(r["HORA2"]),
     });
   }
-  return [...m.values()];
+  // Un archivo = un día: todas las bandejas toman la fecha que más se repite (evita que 3 filas de las 19:00 caigan al día siguiente).
+  const xs = [...m.values()], c = new Map<string, number>();
+  xs.forEach((x) => c.set(x.fecha, (c.get(x.fecha) ?? 0) + 1));
+  const dia = [...c].sort((a, b) => b[1] - a[1])[0]?.[0];
+  return dia ? xs.map((x) => ({ ...x, fecha: dia })) : xs;
 }
