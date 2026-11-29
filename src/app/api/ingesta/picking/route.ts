@@ -13,7 +13,7 @@ export async function POST(req: Request) {
   const filas = mapearPicking(parseCSV(await req.text()));
   if (!filas.length) return NextResponse.json({ ok: false, error: "Archivo sin filas de picking" }, { status: 400 });
   const s = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false } });
-  const desde = new Date().toISOString();
+  const desde = new Date(Date.now() - 60_000).toISOString(); // margen por diferencia de reloj con la base
   let n = 0;
   for (let i = 0; i < filas.length; i += 3000) {
     const { data, error } = await s.rpc("picking_guardar", { p_filas: filas.slice(i, i + 3000), p_token: token });

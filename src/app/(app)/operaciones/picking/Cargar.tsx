@@ -18,7 +18,7 @@ export function CargarPicking({ admin }: { admin: boolean }) {
     try {
       const xs = mapearPicking(await leerArchivo(f));
       if (!xs.length) throw new Error("No encontré filas de picking (columnas AÑO, MES, DIA, NRO LPN…). Si llegó en .zip, descomprímelo primero.");
-      const desde = new Date().toISOString();
+      const desde = new Date(Date.now() - 60_000).toISOString(); // margen por diferencia de reloj con la base
       for (let i = 0; i < xs.length; i += 2000) {
         setPaso(`Guardando ${fmtNum(Math.min(i + 2000, xs.length))} / ${fmtNum(xs.length)}…`);
         const r = await pickingGuardar(xs.slice(i, i + 2000)); if (!r.ok) throw new Error(r.mensaje);
