@@ -71,9 +71,9 @@ export default async function Bolsa({ searchParams }: { searchParams: Promise<Re
             return <tr key={x.t} className="border-b border-borde text-center"><td className="px-2 py-1.5 text-left font-semibold">{x.t} {x.t === TRIM_ACTUAL ? "(en curso)" : x.t < TRIM_ACTUAL ? "(cerrado)" : ""}</td>
               <td className="bg-amber-50 px-2 py-1.5 tabular-nums dark:bg-amber-950/30">{S(x.obj)}</td><td className={`px-2 py-1.5 tabular-nums ${rojo(Number(x.neto))}`}>{S(x.neto)}</td>
               <td className="px-2 py-1.5 tabular-nums">{S(p)}</td><td className="px-2 py-1.5 font-semibold tabular-nums text-green-700">{S(Number(x.obj) - p)}</td>
-              <td className={`px-2 py-1.5 tabular-nums ${pct >= 0.8 ? "bg-red-200 text-red-900" : "bg-green-100 text-green-800"}`}>{(pct * 100).toFixed(1)}%</td>
+              <td className={`px-2 py-1.5 tabular-nums ${pct >= 0.8 ? "bg-red-200 text-red-900" : "bg-green-100 text-green-800"}`}>{(pct * 100).toFixed(2)}%</td>
               <td className={`px-2 py-1.5 font-semibold ${c}`}>{e}</td></tr>; })}
-            <tr className="bg-fondo text-center font-bold"><td className="px-2 py-1.5 text-left">TOTAL AÑO</td><td className="px-2 py-1.5">{S(totObj)}</td><td className={`px-2 py-1.5 ${rojo(totNeto)}`}>{S(totNeto)}</td><td className="px-2 py-1.5">{S(totPerd)}</td><td className="px-2 py-1.5">{S(totObj - totPerd)}</td><td className="px-2 py-1.5">{totObj ? ((totPerd / totObj) * 100).toFixed(1) : 0}%</td><td className="px-2 py-1.5">Gabela acumulada: {S(totObj - totPerd)}</td></tr>
+            <tr className="bg-fondo text-center font-bold"><td className="px-2 py-1.5 text-left">TOTAL AÑO</td><td className="px-2 py-1.5">{S(totObj)}</td><td className={`px-2 py-1.5 ${rojo(totNeto)}`}>{S(totNeto)}</td><td className="px-2 py-1.5">{S(totPerd)}</td><td className="px-2 py-1.5">{S(totObj - totPerd)}</td><td className="px-2 py-1.5">{totObj ? ((totPerd / totObj) * 100).toFixed(2) : 0}%</td><td className="px-2 py-1.5">Gabela acumulada: {S(totObj - totPerd)}</td></tr>
           </tbody></table></div>
         <p className="mt-2 text-xs text-suave">El MD real por trimestre usa Gestión = CONSIDERAR, sin importar los filtros de arriba. Los objetivos se cambian con «Editar tolerancias».</p>
       </section>

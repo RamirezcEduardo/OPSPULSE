@@ -36,7 +36,7 @@ export function TopProductos({ d, titulo, total, area }: { d: Dash; titulo: stri
         <thead className="bg-grafito text-left text-white"><tr>{["#", "Cod Alternat", "Producto", "Familia", "Unidades", "Merma S/", `% del ${area ? "área" : "total"}`, "% acumulado", "N° LPN", area ? "Última merma" : "Área con más merma"].map((h) => <th key={h} className="px-2 py-2 font-semibold">{h}</th>)}</tr></thead>
         <tbody>{(d.top ?? []).map((x, i) => { const p = total ? Number(x.v) / total : 0; acum += p; return (
           <tr key={x.k} className="border-b border-borde"><td className="px-2 py-1">{i + 1}</td><td className="px-2 py-1">{x.k}</td><td className="max-w-72 truncate px-2 py-1">{x.d}</td><td className="px-2 py-1">{x.fam}</td>
-            <td className="px-2 py-1 text-right">{fmtNum(Number(x.u))}</td><td className="px-2 py-1 text-right font-semibold text-marca">{fmtSoles(Number(x.v))}</td><td className="px-2 py-1 text-right">{(p * 100).toFixed(1)}%</td><td className="px-2 py-1 text-right">{(acum * 100).toFixed(1)}%</td>
+            <td className="px-2 py-1 text-right">{fmtNum(Number(x.u))}</td><td className="px-2 py-1 text-right font-semibold text-marca">{fmtSoles(Number(x.v))}</td><td className="px-2 py-1 text-right">{(p * 100).toFixed(2)}%</td><td className="px-2 py-1 text-right">{(acum * 100).toFixed(2)}%</td>
             <td className="px-2 py-1 text-right">{x.l}</td><td className="px-2 py-1">{area ? fmtFecha(x.ult + "T12:00:00-05:00") : x.area}</td></tr>); })}</tbody></table></div>
     </section>);
 }

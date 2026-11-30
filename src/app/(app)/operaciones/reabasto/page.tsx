@@ -61,7 +61,7 @@ export default async function ReabastoPage({ searchParams }: { searchParams: Pro
           { t: "Conformes", v: fmtNum(conf.length) },
           { t: "Error de reabasto", v: fmtNum(difReab.length), s: "dif. ≥ 1 master pack", alerta: difReab.length > 0 },
           { t: "Error de picking", v: fmtNum(dif.length - difReab.length), s: "dif. < 1 master pack (no cuenta)" },
-          { t: "% Cumplimiento reabasto", v: val.length ? `${(((val.length - difReab.length) / val.length) * 100).toFixed(1)}%` : "—", alerta: difReab.length > 0 },
+          { t: "% Cumplimiento reabasto", v: val.length ? `${(((val.length - difReab.length) / val.length) * 100).toFixed(2)}%` : "—", alerta: difReab.length > 0 },
           { t: "Unidades dif.", v: `${fmtNum(falt)} / +${fmtNum(sob)}`, s: "faltante / sobrante", alerta: falt < 0 },
         ]} />
         <details open className="group rounded-xl bg-tarjeta p-5">

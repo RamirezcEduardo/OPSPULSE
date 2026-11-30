@@ -23,11 +23,11 @@ export function Planta({ pasillos, sp }: { pasillos: P[]; sp: Record<string, str
           return (
             <div key={ar} className="shrink-0 rounded-lg border-2 border-borde bg-fondo px-2.5 pt-2.5">
               <div className="mb-2 flex items-baseline justify-between gap-3"><b className="text-[15px]">{ar || "Sin área"}</b>
-                <span className="text-xs text-suave">{xs.length} pasillos · UCA {tp ? ((to / tp) * 100).toFixed(1) : "0.0"}%</span></div>
+                <span className="text-xs text-suave">{xs.length} pasillos · UCA {tp ? ((to / tp) * 100).toFixed(2) : "0.00"}%</span></div>
               <div className="flex items-stretch gap-[3px]">
                 <span className="w-[7px] rounded-sm bg-[repeating-linear-gradient(45deg,#c8ccd4_0_3px,transparent_3px_6px)]" title="Pared" />
                 {xs.map((x) => { const v = pct(x), on = sp.pasillo === x.k; return (
-                  <Link key={x.k} href={href(x.k)} scroll={false} title={`${x.k} · ${x.oc}/${x.pos} · ${v.toFixed(1)}%`}
+                  <Link key={x.k} href={href(x.k)} scroll={false} title={`${x.k} · ${x.oc}/${x.pos} · ${v.toFixed(2)}%`}
                     className={`flex w-7 flex-col items-center gap-[2px] rounded-[5px] p-[2px] ${on ? "ring-2 ring-marca" : "hover:ring-2 hover:ring-marca/50"}`}>
                     <span className="h-28 w-full rounded-[3px]" style={{ background: fondo(v), opacity: 0.3 + v / 140 }} />
                     <span className="text-[10px] font-bold leading-none">{x.k.split("-")[1] ?? x.k}</span>

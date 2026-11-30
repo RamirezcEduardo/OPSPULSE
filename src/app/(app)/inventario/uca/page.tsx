@@ -28,7 +28,7 @@ export default async function Uca({ searchParams }: { searchParams: Promise<{ ar
   const puede = nivel("/inventario/uca") === "editar";
   const k = d?.kpi ?? { pos: 0, oc: 0, u: 0 };
   const sel = "h-9 rounded-lg border border-borde bg-tarjeta px-2 text-sm text-texto";
-  const uca = (o?: number, p?: number) => (p ? <span className={`font-semibold ${txt(pct(o ?? 0, p))}`}>{pct(o ?? 0, p).toFixed(1)}%</span> : <span className="text-suave">—</span>);
+  const uca = (o?: number, p?: number) => (p ? <span className={`font-semibold ${txt(pct(o ?? 0, p))}`}>{pct(o ?? 0, p).toFixed(2)}%</span> : <span className="text-suave">—</span>);
   return (
     <div className="flex flex-col gap-5">
       <header><p className="text-sm text-suave">Control de inventario</p><h1 className="text-2xl font-extrabold">UCA almacén · por pasillo y altura</h1>
@@ -45,11 +45,11 @@ export default async function Uca({ searchParams }: { searchParams: Promise<{ ar
         </form>
         <p className="-mt-3 text-xs text-suave">Elige un pasillo para ver la UCA por bahía; la lista de bahías se ajusta al área y pasillo después de tocar «Ver».</p>
         <section className="grid grid-cols-2 overflow-hidden rounded-xl bg-tarjeta sm:grid-cols-5">
-          {[["Posiciones (paletas)", fmtNum(k.pos), ""], ["Ocupadas", fmtNum(k.oc), ""], ["Libres", fmtNum(k.pos - k.oc), "text-green-700"], ["UCA %", `${pct(k.oc, k.pos).toFixed(1)}%`, txt(pct(k.oc, k.pos))], ["Unidades en stock", fmtNum(Number(k.u)), ""]].map(([t, v, c]) => (
+          {[["Posiciones (paletas)", fmtNum(k.pos), ""], ["Ocupadas", fmtNum(k.oc), ""], ["Libres", fmtNum(k.pos - k.oc), "text-green-700"], ["UCA %", `${pct(k.oc, k.pos).toFixed(2)}%`, txt(pct(k.oc, k.pos))], ["Unidades en stock", fmtNum(Number(k.u)), ""]].map(([t, v, c]) => (
             <div key={t} className="text-center"><p className="bg-grafito py-1 text-xs font-semibold text-white">{t}</p><p className={`py-3 text-xl font-bold tabular-nums ${c}`}>{v}</p></div>))}
         </section>
         <div className="grid gap-4 lg:grid-cols-2">
-          {sp.pasillo && <Barras titulo={`UCA por bahía · ${sp.pasillo} (%)`} max={100} color={color} fmt={(n) => `${n.toFixed(1)}%`} datos={(d.bahias ?? []).map((x) => [`Bahía ${String(x.k).padStart(2, "0")}`, pct(x.oc, x.pos)] as [string, number])}
+          {sp.pasillo && <Barras titulo={`UCA por bahía · ${sp.pasillo} (%)`} max={100} color={color} fmt={(n) => `${n.toFixed(2)}%`} datos={(d.bahias ?? []).map((x) => [`Bahía ${String(x.k).padStart(2, "0")}`, pct(x.oc, x.pos)] as [string, number])}
             enlace={(b) => `?${new URLSearchParams({ ...Object.fromEntries(Object.entries(sp).filter(([kk, v]) => kk !== "bahia" && v) as [string, string][]), bahia: String(Number(b.replace("Bahía ", ""))) })}`} />}
         </div>
         <Planta pasillos={plano} sp={sp} />

@@ -34,7 +34,7 @@ export function Rack({ pasillos, inicial }: { pasillos: { k: string; a: string; 
           className={`rounded-md border px-2 py-1 text-xs font-semibold ${pas === x.k ? "border-marca ring-2 ring-marca" : "border-borde"}`}
           style={{ background: `rgba(234,108,0,${0.08 + u * 0.8})`, color: u > 0.55 ? "white" : undefined }}>{x.k.split("-")[1] ?? x.k}</button>); })}</div>
       {p ? <p className="text-sm text-suave">Cargando rack…</p> : !celdas.length ? <p className="text-sm text-suave">Sin posiciones para este pasillo.</p> : (<>
-        <p className="mb-2 text-sm"><b>{pas}</b> · {fmtNum(oc)} de {fmtNum(celdas.length)} posiciones ocupadas · <b className="text-marca">{((oc / celdas.length) * 100).toFixed(1)}%</b></p>
+        <p className="mb-2 text-sm"><b>{pas}</b> · {fmtNum(oc)} de {fmtNum(celdas.length)} posiciones ocupadas · <b className="text-marca">{((oc / celdas.length) * 100).toFixed(2)}%</b></p>
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_240px]">
         <div className="min-w-0 overflow-x-auto pb-2">
           <table className="border-collapse">
@@ -58,7 +58,7 @@ export function Rack({ pasillos, inicial }: { pasillos: { k: string; a: string; 
           <table className="w-full"><tbody>
             {niveles.map((n) => { const cs = celdas.filter((c) => c.nivel === n), v = cs.length ? (cs.filter((c) => c.unidades > 0).length / cs.length) * 100 : 0; return (
               <tr key={n} className="h-8"><td className="whitespace-nowrap pr-2 text-[10px] leading-none text-suave">Nv {n}</td><td className="w-full pr-2"><div className="relative h-2.5 rounded bg-fondo"><i className={`absolute inset-y-0 left-0 rounded ${v >= 85 ? "bg-red-600" : v >= 70 ? "bg-amber-500" : "bg-green-600"}`} style={{ width: `${v}%` }} /></div></td>
-                <td className="whitespace-nowrap text-right text-[11px] tabular-nums">{v.toFixed(1)}%</td></tr>); })}
+                <td className="whitespace-nowrap text-right text-[11px] tabular-nums">{v.toFixed(2)}%</td></tr>); })}
             <tr className="h-8"><td /><td /><td /></tr>
           </tbody></table>
           <p className="mt-2 text-sm font-semibold">UCA por nivel · {pas}</p>

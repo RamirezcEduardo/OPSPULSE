@@ -36,7 +36,7 @@ function Gauge({ t, a, e, lpn, total, href, on }: { t: string; a: number; e: num
   const cls = `rounded-xl border p-3 text-center ${total ? "border-2 border-marca" : on ? "border-marca ring-2 ring-marca" : "border-borde"}`;
   return href ? <Link href={href} scroll={false} className={cls}>{body}</Link> : <div className={cls}>{body}</div>;
 }
-const Pill = ({ e, a }: { e: number; a: number }) => (a ? <span className="inline-block min-w-[52px] rounded px-1.5 py-0.5 text-center font-bold text-white" style={{ background: sem(pc(e, a)) }}>{pc(e, a).toFixed(1)}%</span> : null);
+const Pill = ({ e, a }: { e: number; a: number }) => (a ? <span className="inline-block min-w-[52px] rounded px-1.5 py-0.5 text-center font-bold text-white" style={{ background: sem(pc(e, a)) }}>{pc(e, a).toFixed(2)}%</span> : null);
 
 export default async function Picking({ searchParams }: { searchParams: Promise<{ hoja?: string; area?: string; dia?: string; cluster?: string }> }) {
   const sp = await searchParams;
@@ -136,7 +136,7 @@ export default async function Picking({ searchParams }: { searchParams: Promise<
               <h2 className="mb-3 font-semibold">Avance general por área</h2>
               {areas.map((a) => { const xs = M.filter((x) => x.a === a), A = xs.reduce((t, x) => t + x.asig, 0), E = xs.reduce((t, x) => t + x.emp, 0), p = pc(E, A); return (
                 <div key={a} className="my-2 grid grid-cols-[140px_1fr_56px] items-center gap-3 text-sm"><span><b>{a}</b><br /><span className="text-xs text-suave">{fmtNum(E)} / {fmtNum(A)}</span></span>
-                  <span className="h-3 overflow-hidden rounded bg-fondo"><i className="block h-full" style={{ width: `${p}%`, background: sem(p) }} /></span><b className="text-right">{p.toFixed(1)}%</b></div>); })}
+                  <span className="h-3 overflow-hidden rounded bg-fondo"><i className="block h-full" style={{ width: `${p}%`, background: sem(p) }} /></span><b className="text-right">{p.toFixed(2)}%</b></div>); })}
             </section>
           </div>
           <section className="rounded-xl bg-tarjeta p-5">
@@ -148,7 +148,7 @@ export default async function Picking({ searchParams }: { searchParams: Promise<
                 const fila = (k: string, x: typeof t, area: boolean) => (
                   <tr key={(area ? "A" : "") + a + k} className={`border-b border-borde text-right ${area ? "bg-grafito/10 font-bold" : ""}`}><td className={`whitespace-nowrap px-2 py-1 text-left ${area ? "" : "pl-6"}`}>{k}</td>
                     <td className="px-2 py-1">{fmtNum(x.asig)}</td><td className="px-2 py-1">{fmtNum(x.emp)}</td>
-                    <td className="px-2 py-1"><span className="flex items-center justify-end gap-2"><i className="block h-2 w-24 overflow-hidden rounded bg-fondo"><i className="block h-full" style={{ width: `${pc(x.emp, x.asig)}%`, background: sem(pc(x.emp, x.asig)) }} /></i><span className="w-12">{pc(x.emp, x.asig).toFixed(1)}%</span></span></td>
+                    <td className="px-2 py-1"><span className="flex items-center justify-end gap-2"><i className="block h-2 w-24 overflow-hidden rounded bg-fondo"><i className="block h-full" style={{ width: `${pc(x.emp, x.asig)}%`, background: sem(pc(x.emp, x.asig)) }} /></i><span className="w-12">{pc(x.emp, x.asig).toFixed(2)}%</span></span></td>
                     <td className="px-2 py-1">{fmtNum(x.comp)}</td><td className={`px-2 py-1 font-bold ${x.proc ? "text-marca" : "text-green-700"}`}>{x.proc ? fmtNum(x.proc) : "✓ 0"}</td>
                     <td className={`px-2 py-1 ${x.asig - x.emp ? "font-semibold text-marca" : ""}`}>{fmtNum(x.asig - x.emp)}</td></tr>);
                 return [fila(`${a} · ${xs.length} sub-zonas`, t, true), ...xs.map((x) => fila(x.s, x, false))]; })}</tbody>
@@ -174,7 +174,7 @@ export default async function Picking({ searchParams }: { searchParams: Promise<
               <p className="text-xs text-suave">Ritmo = líneas empacadas por hora en las 2 últimas horas completas. Cierre estimado = último corte + pendientes ÷ ritmo. Toca un área para ver sus pickers.</p>
               <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{info.map((x) => (
                 <Link key={x.a} href={qs({ area: x.a })} scroll={false} className={`grid gap-2 rounded-xl border p-3.5 ${sel?.a === x.a ? "border-marca ring-2 ring-marca" : "border-borde"}`}>
-                  <span className="flex justify-between font-bold"><span>{x.a}</span><span className="rounded-full px-2 py-0.5 text-[11px] text-white" style={{ background: sem(x.p) }}>{x.p.toFixed(1)}%</span></span>
+                  <span className="flex justify-between font-bold"><span>{x.a}</span><span className="rounded-full px-2 py-0.5 text-[11px] text-white" style={{ background: sem(x.p) }}>{x.p.toFixed(2)}%</span></span>
                   <span className="h-2 overflow-hidden rounded bg-fondo"><i className="block h-full" style={{ width: `${x.p}%`, background: sem(x.p) }} /></span>
                   <span className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-suave">
                     <span>Ritmo actual<b className="block text-base text-texto tabular-nums">{fmtNum(Math.round(x.ritmo))} lín/h</b></span>

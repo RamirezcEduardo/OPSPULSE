@@ -28,7 +28,7 @@ export default async function ResumenBusqueda({ searchParams }: { searchParams: 
   const sel = semana ? todo.filter((x) => x.semana_calc === semana) : todo;
   const grupos = ["perdidos", "sin_ubicacion"].map((c) => ({ c, r: sel.filter((x) => x.clasificacion === c) }));
   const t = kpi(sel);
-  const pct = (a: number, b: number) => (b ? `${((a / b) * 100).toFixed(1)}%` : "—");
+  const pct = (a: number, b: number) => (b ? `${((a / b) * 100).toFixed(2)}%` : "—");
   const semanas = [...new Set(base.map((x) => x.semana_calc).filter(Boolean) as string[])].sort().slice(-10);
   const abiertos = sel.filter((x) => x.estado !== "recuperado");
   const agr = (r: B[], k: (x: B) => string | null, v: (x: B) => number) => { const m = new Map<string, number>(); r.forEach((x) => { const key = k(x) || "Sin dato"; m.set(key, (m.get(key) ?? 0) + v(x)); }); return [...m].sort((a, b) => b[1] - a[1]); };

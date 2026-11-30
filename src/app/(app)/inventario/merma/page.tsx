@@ -43,7 +43,7 @@ export default async function Merma({ searchParams }: { searchParams: Promise<Re
           <thead className="bg-grafito text-left text-white"><tr>{["Área", "Merma S/", "Unidades", "LPN", "% del CD", "Promedio mensual S/"].map((h) => <th key={h} className={th}>{h}</th>)}</tr></thead>
           <tbody>{(d.areas ?? []).map((x) => (
             <tr key={x.k} className="border-b border-borde"><td className="px-2 py-1">{x.k}</td><td className="px-2 py-1 text-right font-semibold text-marca">{fmtSoles(Number(x.v))}</td><td className="px-2 py-1 text-right">{fmtNum(Number(x.u))}</td>
-              <td className="px-2 py-1 text-right">{fmtNum(x.l)}</td><td className="px-2 py-1 text-right">{k.cd ? ((Number(x.v) / Number(k.cd)) * 100).toFixed(1) : 0}%</td><td className="px-2 py-1 text-right">{fmtSoles(Number(x.v) / Math.max(1, x.m))}</td></tr>))}</tbody></table></div>
+              <td className="px-2 py-1 text-right">{fmtNum(x.l)}</td><td className="px-2 py-1 text-right">{k.cd ? ((Number(x.v) / Number(k.cd)) * 100).toFixed(2) : 0}%</td><td className="px-2 py-1 text-right">{fmtSoles(Number(x.v) / Math.max(1, x.m))}</td></tr>))}</tbody></table></div>
       </section>
       <TopProductos d={d} titulo="Top 15 productos más mermados · CD general" total={Number(k.valor)} />
     </div>

@@ -82,7 +82,7 @@ export default async function RecepcionPage({ searchParams }: { searchParams: Pr
 
   const kpis = [
     { t: "ASN del día", v: fmtNum(tot) },
-    { t: "Verificadas", v: tot ? `${((verif / tot) * 100).toFixed(1)}%` : "—", s: `${fmtNum(verif)} de ${fmtNum(tot)}` },
+    { t: "Verificadas", v: tot ? `${((verif / tot) * 100).toFixed(2)}%` : "—", s: `${fmtNum(verif)} de ${fmtNum(tot)}` },
     { t: "Pendientes", v: fmtNum(pend.length), alerta: pend.length > 0 },
     { t: "Con diferencia", v: fmtNum(conDif.length), alerta: conDif.length > 0 },
     { t: "Unidades recibidas", v: fmtNum(unRec), s: `de ${fmtNum(unEnv)} enviadas` },

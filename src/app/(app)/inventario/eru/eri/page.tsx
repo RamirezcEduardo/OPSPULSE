@@ -47,7 +47,7 @@ export default async function Eri() {
         ]} />
         <div className="grid gap-4 lg:grid-cols-2">
           <Lineas titulo="ERI mensual" etiquetas series={["ERI"]} datos={mens.map((x) => ({ x: nomMes(x.mes), ERI: Math.round(x.eri * 1000) / 10 }))} />
-          <Barras titulo="ERI por área · promedio 2026" max={100} color={semaforo} fmt={(n) => `${n.toFixed(1)}%`}
+          <Barras titulo="ERI por área · promedio 2026" max={100} color={semaforo} fmt={(n) => `${n.toFixed(2)}%`}
             datos={tabla.filter((x) => x.prom != null).map((x) => [x.a, Math.round(x.prom! * 1000) / 10] as [string, number])}
             leyenda={<><span className="flex items-center gap-1"><i className="inline-block h-3 w-3 bg-red-600" />Menor a 85%</span><span className="flex items-center gap-1"><i className="inline-block h-3 w-3 bg-amber-400" />85% a 95%</span><span className="flex items-center gap-1"><i className="inline-block h-3 w-3 bg-green-600" />Desde 95%</span></>} />
         </div>

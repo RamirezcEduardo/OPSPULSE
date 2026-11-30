@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 export type EriMes = { mes: string; skus: number; con_dif: number; bruto: number; neta: number; falt_s: number | null; sobr_s: number | null };
 export const MESES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Set", "Oct", "Nov", "Dic"];
 export const nomMes = (m: string) => MESES[Number(m.slice(5)) - 1] ?? m;
-export const fp = (x: number) => `${(x * 100).toFixed(1)}%`;
+export const fp = (x: number) => `${(x * 100).toFixed(2)}%`;
 export const eriDe = (skus: number, dif: number) => (skus ? 1 - dif / skus : 0);
 
 export async function eriMensual() {

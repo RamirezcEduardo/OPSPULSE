@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 type R = { mes: string; dia: string; semana: string; ubi: string | null; area: string | null; subarea: string | null; pasillo: string | null; nivel: string | null; contadas: number; con_error: number };
 
 const pct = (c: number, e: number) => (c ? 1 - e / c : 0);
-const fp = (x: number) => `${(x * 100).toFixed(1)}%`;
+const fp = (x: number) => `${(x * 100).toFixed(2)}%`;
 function eruPor(r: R[], k: (x: R) => string | null) {
   const m = new Map<string, [number, number]>();
   r.forEach((x) => { const key = k(x) || "Sin dato"; const v = m.get(key) ?? [0, 0]; v[0] += x.contadas; v[1] += x.con_error; m.set(key, v); });
@@ -118,7 +118,7 @@ export default async function Eru({ searchParams }: { searchParams: Promise<{ me
           <Lineas titulo="ERU por día" datos={serie((x) => x.dia, (d) => `${d.slice(8)}/${d.slice(5, 7)}`)} series={["ERU"]} min={0} />
           <Barras titulo="Pérdida neta por producto (top 15)" datos={perdida} />
           <Barras extra={(k) => { const a = eruPor(r.filter((x) => x.area === k), (x) => x.area)[0]?.[1]; const b = eruPrevio.get(k); if (a == null || b == null) return null; const dlt = Math.round((a - b) * 10) / 10;
-            return <span title={etqVar} className={`ml-1.5 text-[11px] font-semibold ${dlt > 0 ? "text-green-600" : dlt < 0 ? "text-red-600" : "text-suave"}`}>{dlt > 0 ? "▲" : dlt < 0 ? "▼" : "="}{dlt ? Math.abs(dlt).toFixed(1) : ""}</span>; }} titulo={`ERU por área · toca un área para ver su detalle · ▲▼ ${etqVar}`} enlace={(k) => `?${new URLSearchParams({ ...(mes ? { mes } : {}), area: k })}`} max={100} datos={eruPor(r.filter((x) => x.area), (x) => x.area).sort((a, b) => a[1] - b[1])} fmt={(n) => `${n.toFixed(1)}%`} color={semaforo}
+            return <span title={etqVar} className={`ml-1.5 text-[11px] font-semibold ${dlt > 0 ? "text-green-600" : dlt < 0 ? "text-red-600" : "text-suave"}`}>{dlt > 0 ? "▲" : dlt < 0 ? "▼" : "="}{dlt ? Math.abs(dlt).toFixed(2) : ""}</span>; }} titulo={`ERU por área · toca un área para ver su detalle · ▲▼ ${etqVar}`} enlace={(k) => `?${new URLSearchParams({ ...(mes ? { mes } : {}), area: k })}`} max={100} datos={eruPor(r.filter((x) => x.area), (x) => x.area).sort((a, b) => a[1] - b[1])} fmt={(n) => `${n.toFixed(2)}%`} color={semaforo}
             leyenda={<><span className="flex items-center gap-1"><i className="inline-block h-3 w-3 bg-red-600" />Menor a 95%</span><span className="flex items-center gap-1"><i className="inline-block h-3 w-3 bg-amber-400" />Entre 95% y 98%</span><span className="flex items-center gap-1"><i className="inline-block h-3 w-3 bg-green-600" />Desde 98%</span></>} />
           <Barras titulo="Productos con más incidencias ERU (top 15)" datos={top.map((x) => [x.d, x.n] as [string, number])} color={() => "bg-red-600"} />
         </div>
@@ -134,9 +134,9 @@ export default async function Eru({ searchParams }: { searchParams: Promise<{ me
               </div>
               {!conNivel.length ? <p className="text-sm text-suave">Este mes aún no tiene detalle por pasillo y nivel. Vuelve a cargar el archivo ERU del mes para verlo.</p> : (
                 <div className="grid gap-4 lg:grid-cols-2">
-                  <Barras titulo={mz ? "ERU por piso" : "ERU por nivel del rack"} max={100} color={semaforo} fmt={(n) => `${n.toFixed(1)}%`}
+                  <Barras titulo={mz ? "ERU por piso" : "ERU por nivel del rack"} max={100} color={semaforo} fmt={(n) => `${n.toFixed(2)}%`}
                     datos={eruPor(conNivel, (x) => etiqueta(x.nivel)).sort((a, b) => a[0].localeCompare(b[0], "es", { numeric: true }))} />
-                  <Barras titulo="ERU por pasillo (más bajos primero)" max={100} color={semaforo} fmt={(n) => `${n.toFixed(1)}%`}
+                  <Barras titulo="ERU por pasillo (más bajos primero)" max={100} color={semaforo} fmt={(n) => `${n.toFixed(2)}%`}
                     datos={eruPor(conNivel, (x) => (x.pasillo ? `Pasillo ${x.pasillo}` : "Sin pasillo")).sort((a, b) => a[1] - b[1]).slice(0, 20)} />
                 </div>)}
             </section>);
