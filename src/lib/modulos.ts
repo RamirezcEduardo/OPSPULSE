@@ -27,6 +27,7 @@ export const GRUPOS: { titulo: string; items: { href: string; label: string }[] 
     { href: "/busqueda/resumen", label: "Resumen" },
     { href: "/busqueda/perdidos", label: "Perdidos" },
     { href: "/busqueda/sin-ubicacion", label: "Sin ubicación" },
+    { href: "/busqueda/regularizados", label: "Regularizados (ajuste)" },
     { href: "/busqueda/shortpick", label: "Shortpick" },
   ] },
   { titulo: "Otros", items: [{ href: "/cargas", label: "Cargas y correcciones" }] },
