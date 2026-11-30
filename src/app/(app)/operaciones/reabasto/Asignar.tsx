@@ -9,7 +9,7 @@ type Aud = { id: string; nombre: string; usuario: string; rol: string };
 export function Asignar({ filas, auditores }: { filas: F[]; auditores: Aud[] }) {
   const [sel, setSel] = useState<Set<number>>(new Set());
   const [aud, setAud] = useState("");
-  const [soloSin, setSoloSin] = useState(true);
+  const [soloSin, setSoloSin] = useState(false);
   const [area, setArea] = useState("Todas");
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
   const [pend, start] = useTransition();
@@ -22,11 +22,11 @@ export function Asignar({ filas, auditores }: { filas: F[]; auditores: Aud[] }) 
   return (
     <section className="rounded-xl bg-tarjeta p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div><h2 className="font-semibold">Asignar auditores</h2><p className="text-sm text-suave">{sinAsignar} activos sin auditor · marca los activos y elige quién los audita</p></div>
+        <div><h2 className="font-semibold">Modificar asignación</h2><p className="text-sm text-suave">Marca ubicaciones ya programadas y cámbialas a otro auditor{sinAsignar ? ` · ${sinAsignar} sin auditor` : ""}</p></div>
         <div className="flex flex-wrap items-center gap-2">
           <select aria-label="Auditor" value={aud} onChange={(e) => setAud(e.target.value)} className="h-10 rounded-lg border border-borde bg-tarjeta px-2 text-sm">
             <option value="">— Elegir auditor —</option>
-            {auditores.map((a) => <option key={a.id} value={a.id}>{a.nombre} ({a.rol})</option>)}
+            {auditores.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}
           </select>
           <button disabled={!aud || !sel.size || pend} onClick={() => start(async () => {
             const r = await asignarAuditor([...sel], aud); setMsg({ ok: r.ok, t: r.mensaje }); if (r.ok) setSel(new Set());

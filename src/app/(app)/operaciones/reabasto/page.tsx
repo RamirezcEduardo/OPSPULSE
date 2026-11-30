@@ -4,6 +4,7 @@ import { fmtFecha, fmtNum } from "@/lib/formato";
 import { Barras, Kpis, agrupar } from "@/components/Graficos";
 import { CargarActivos } from "./CargarActivos";
 import { Asignar } from "./Asignar";
+import { Programar } from "./Programar";
 import { obtenerPermisos } from "@/lib/permisos";
 
 export const dynamic = "force-dynamic";
@@ -52,7 +53,8 @@ export default async function ReabastoPage({ searchParams }: { searchParams: Pro
         </form>
       </header>
       {puedeEditar && <CargarActivos />}
-      {puedeEditar && r.length > 0 && <Asignar filas={r as never} auditores={(auditores ?? []) as never} />}
+      {puedeEditar && r.length > 0 && <Programar filas={r as never} auditores={(auditores ?? []) as never} />}
+      {puedeEditar && r.some((x) => x.auditor_id && !x.validado_en) && <Asignar filas={r as never} auditores={(auditores ?? []) as never} />}
       {error && <p className="rounded-xl bg-tarjeta p-4 text-sm text-marca-oscuro">{error.message}</p>}
       {!r.length ? <p className="rounded-xl bg-tarjeta p-6 text-sm text-suave">Sin activos cargados para {fmtFecha(desde + "T12:00:00-05:00")}{hasta !== desde ? ` – ${fmtFecha(hasta + "T12:00:00-05:00")}` : ""}.</p> : (<>
         <Kpis items={[

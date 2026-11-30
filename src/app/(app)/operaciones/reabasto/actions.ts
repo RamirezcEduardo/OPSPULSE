@@ -62,3 +62,12 @@ export async function validarActivo(id: number, sistema: number, fisica: number,
   revalidatePath("/operaciones/reabasto");
   return { ok: true, mensaje: fisica - sistema === 0 ? "Conforme ✓" : `Guardado · diferencia ${fisica - sistema > 0 ? "+" : ""}${fisica - sistema}` };
 }
+
+export async function programarActivos(plan: Record<string, number[]>, fechas: string[]) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("activos_programar", { p_plan: plan, p_fechas: fechas });
+  if (error) return { ok: false, mensaje: error.message.replace(/^.*?: /, "") };
+  revalidatePath("/operaciones/reabasto");
+  const d = data as { asignados: number; borrados: number };
+  return { ok: true, mensaje: `${d.asignados} ubicaciones programadas · ${d.borrados} ubicaciones no programadas se limpiaron.` };
+}
