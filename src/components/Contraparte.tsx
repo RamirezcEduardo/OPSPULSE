@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { Search } from "lucide-react";
-import { consultarContraparte, type Mov } from "@/app/(app)/inventario/cruces/actions";
+import { consultarContraparte, crucesCercanos, type Cercano, type Mov } from "@/app/(app)/inventario/cruces/actions";
 import { fmtFecha, fmtNum, fmtSoles } from "@/lib/formato";
 import { cercania, parseUbicacion } from "@/lib/ubicacion";
 
@@ -24,7 +24,13 @@ export function Contraparte({ sku, pendientes, desde, auto = false, referencia }
   const [err, setErr] = useState<string | null>(null);
   const [p, start] = useTransition();
   const [ini, setIni] = useState(desde ?? "");
-  const consultar = () => start(async () => { const r = await consultarContraparte(sku, ini || null); setErr(r.ok ? null : r.mensaje); setMovs(r.movs); });
+  const [cerca, setCerca] = useState<Cercano[] | null>(null);
+  const consultar = () => start(async () => {
+    const [r, c] = await Promise.all([consultarContraparte(sku, ini || null), referencia ? crucesCercanos(referencia, sku, ini || null) : Promise.resolve(null)]);
+    setErr(r.ok ? null : r.mensaje); setMovs(r.movs); setCerca(c);
+  });
+  const desc = (movs ?? []).find((m) => m.descripcion)?.descripcion ?? "";
+  const marca = desc.split(/\s+/)[0]?.toUpperCase() ?? "";
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (auto) consultar(); }, []);
   const cons = (movs ?? []).filter((m) => m.gestion === "CONSIDERAR");
@@ -56,6 +62,16 @@ export function Contraparte({ sku, pendientes, desde, auto = false, referencia }
           <p className="mb-1 font-semibold text-green-800">Dónde está el positivo (saldo después de netear):</p>
           <ul className="flex flex-col gap-1">{positivos.slice(0, 8).map((x) => (
             <li key={x.k} className="flex flex-wrap justify-between gap-2"><span><b className="font-mono">{x.k}</b><Cerca de={referencia} u={x.k} /> · {x.area ?? ""}{x.grupo && !x.k.startsWith("Grupo") ? ` · grupo ${x.grupo}` : ""} · último {fmtFecha(x.fecha)}</span><b className="text-green-700">+{fmtNum(x.un)} und</b></li>))}</ul>
+        </div>)}
+      {cerca && (
+        <div className="rounded-lg border border-blue-300 p-2 text-sm">
+          <p className="font-semibold text-blue-900">Otros productos con sobrante cerca (posible cruce de producto)</p>
+          <p className="mb-1 text-xs text-suave">SKU distintos con saldo positivo neteado en {referencia} o en el mismo pasillo a ±3 bahías. Si el físico se cruzó con otro producto, suele estar aquí.</p>
+          {!cerca.length ? <p className="text-xs text-suave">No hay otros SKU con sobrante cerca.</p> : (
+            <ul className="flex flex-col gap-1">{cerca.slice(0, 12).map((x) => { const sim = marca && (x.descripcion ?? "").toUpperCase().startsWith(marca); return (
+              <li key={x.cod_alternat + x.ubicacion} className="flex flex-wrap justify-between gap-2"><span><b>{x.cod_alternat}</b> · {x.descripcion}{sim && <span className="ml-1 rounded-full bg-blue-600 px-1.5 py-0.5 text-[10px] font-bold text-white">Misma marca</span>}
+                <span className="block text-xs text-suave"><b className="font-mono">{x.ubicacion}</b><Cerca de={referencia} u={x.ubicacion} /> · último {fmtFecha(x.ultimo)} · {fmtSoles(Number(x.valor))}</span></span>
+                <b className="text-green-700">+{fmtNum(Number(x.un))} und</b></li>); })}</ul>)}
         </div>)}
       {movs && movs.length > 0 && (
         <div className="max-h-80 overflow-auto"><table className="w-full min-w-[640px] text-xs">

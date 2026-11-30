@@ -10,3 +10,11 @@ export async function consultarContraparte(sku: string, desde: string | null) {
   if (error) return { ok: false as const, mensaje: error.message, movs: [] as Mov[] };
   return { ok: true as const, mensaje: "", movs: (data ?? []) as Mov[] };
 }
+
+export type Cercano = { cod_alternat: string; descripcion: string | null; ubicacion: string; un: number; valor: number; ultimo: string; distancia: number };
+/** Otros SKU con saldo positivo en la misma ubicación o el mismo pasillo a ±3 bahías: posible cruce de producto. */
+export async function crucesCercanos(ubic: string, sku: string, desde: string | null) {
+  const s = await createClient();
+  const { data, error } = await s.rpc("cruces_cercanos", { p_ubic: ubic, p_sku: sku.trim(), p_desde: desde || null });
+  return error ? ([] as Cercano[]) : ((data ?? []) as Cercano[]);
+}
