@@ -7,7 +7,8 @@ import { Fotos } from "@/components/Fotos";
 import { CopiarLista } from "@/components/CopiarLista";
 import { Contraparte } from "@/components/Contraparte";
 import { fmtNum, fmtSoles } from "@/lib/formato";
-import { asignarResponsables, registrarRecuperacion } from "./actions";
+import { asignarResponsables, pasarAjuste, registrarRecuperacion } from "./actions";
+import { AjusteBtn } from "./AjusteBtn";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type B = Record<string, any>;
@@ -112,7 +113,8 @@ export function BuscarBultos({ clas, bultos, supervisores, usuarios }: { semana?
       <p className="text-xs text-suave">{filtrados.length} bultos pendientes · más antiguos primero</p>
       <div className="grid gap-3 lg:grid-cols-2 2xl:grid-cols-3">
       {filtrados.slice(0, 200).map((b) => (
-        <button key={b.id} onClick={() => abrir(b)} className="flex flex-col gap-1 rounded-xl bg-tarjeta p-4 text-left active:scale-[.99]">
+        <div key={b.id} className="relative">
+        <button onClick={() => abrir(b)} className="flex w-full flex-col gap-1 rounded-xl bg-tarjeta p-4 pb-12 text-left active:scale-[.99]">
           <div className="flex items-center justify-between gap-2">
             <span className="font-mono text-sm font-bold">{b.nro_lpn}</span>
             <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${b.dias_demora > 15 ? "bg-red-100 text-red-800" : "bg-amber-100 text-amber-900"}`}>{b.dias_demora} días</span>
@@ -133,7 +135,9 @@ export function BuscarBultos({ clas, bultos, supervisores, usuarios }: { semana?
             <span className={`rounded-full px-2 py-0.5 font-semibold ${b.ubicacion_envio ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"}`}>{b.ubicacion_envio ? <>📍 <span className="font-mono">{b.ubicacion_envio}</span></> : "Sin ubicación reportada"}</span>
           </div>
           <span className="text-xs text-suave">{b.supervisor ? `Sup. ${b.supervisor}` : "Sin supervisor"} · pend. {fmtNum(b.unidades_pendientes)} und · {fmtSoles(Number(b.valor_pendiente))} {b.estado === "parcial" ? "· PARCIAL" : ""} {b.alerta ? `· ${b.alerta}` : ""}</span>
-        </button>))}
+        </button>
+        <AjusteBtn lpn={b.nro_lpn} onOk={async (c) => { const r = await pasarAjuste(clas, b.id, c); if (r.ok) setLista((l) => l.filter((x) => x.id !== b.id)); return r; }} />
+        </div>))}
       </div>
     </div>
   );

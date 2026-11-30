@@ -81,3 +81,11 @@ export async function cargarUbicacionesReportadas(filas: { nro_grupo: string; ub
   revalidatePath("/busqueda/perdidos"); revalidatePath("/busqueda/sin-ubicacion");
   return { ok: true, mensaje: `${data} bultos con ubicación reportada.` };
 }
+
+export async function pasarAjuste(clas: Clas, id: number, comentario: string) {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("bulto_pasar_ajuste", { p_id: id, p_comentario: comentario });
+  if (error) return { ok: false, mensaje: error.message.replace(/^.*?: /, "") };
+  revalidatePath(ruta(clas)); revalidatePath("/busqueda/resumen");
+  return { ok: true, mensaje: "Pasado a ajuste." };
+}
