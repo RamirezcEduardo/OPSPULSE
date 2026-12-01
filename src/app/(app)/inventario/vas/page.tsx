@@ -2,11 +2,12 @@ import { createClient } from "@/lib/supabase/server";
 import { obtenerPermisos } from "@/lib/permisos";
 import { fmtNum, fmtSoles } from "@/lib/formato";
 import { Barras } from "@/components/Graficos";
+import { Lineas } from "@/components/Lineas";
 import { CargarVas } from "./Cargar";
 
 export const dynamic = "force-dynamic";
-type Ag = { k: string; inc: number; bansas: number; und: number; valor: number };
-type D = { rango: { min: string | null; max: string | null }; areas: string[] | null;
+type Ag = { k: string; inc: number; bansas: number; und: number; valor: number; dias: number; prom: number };
+type D = { rango: { min: string | null; max: string | null }; areas: string[] | null; dias: number; area_semana: { a: string; s: string; inc: number }[] | null;
   kpi: { inc: number; bansas: number; falt: number; sobr: number; und: number; valor: number; vfalt: number; sin_costo: number; pickers: number };
   pickers: (Ag & { u: string | null; falt: number | null; sobr: number | null; areas: string | null })[] | null; por_area: Ag[] | null;
   por_dia: { d: string; inc: number; und: number; valor: number }[] | null; skus: { k: string; d: string; inc: number; und: number; valor: number }[] | null };
@@ -18,7 +19,7 @@ export default async function Vas({ searchParams }: { searchParams: Promise<{ de
   const { data: r0 } = await s.rpc("vas_dash", { p_desde: "1900-01-01", p_hasta: "1900-01-01", p_area: null });
   const rango = (r0 as D | null)?.rango ?? { min: null, max: null };
   const hasta = sp.hasta ?? rango.max ?? new Date().toLocaleDateString("en-CA", { timeZone: "America/Lima" });
-  const desde = sp.desde ?? (rango.max ? `${rango.max.slice(0, 8)}01` : hasta);
+  const desde = sp.desde ?? rango.min ?? hasta;
   const { data } = await s.rpc("vas_dash", { p_desde: desde, p_hasta: hasta, p_area: sp.area || null });
   const d = data as D | null;
   const k = d?.kpi;
@@ -47,22 +48,32 @@ export default async function Vas({ searchParams }: { searchParams: Promise<{ de
             <div key={a} className="rounded-xl bg-tarjeta p-4"><p className="text-xs text-suave">{a}</p><p className={`mt-1 text-xl font-bold tabular-nums ${col}`}>{b}</p><p className="text-xs text-suave">{c}</p></div>))}
         </section>
         <section className="rounded-xl bg-tarjeta p-5">
-          <h2 className="mb-3 font-semibold text-marca">Incidencias por picker <span className="text-xs font-normal text-suave">· ordenado por valor</span></h2>
-          <div className="max-h-[560px] overflow-auto"><table className="w-full min-w-[820px] text-sm tabular-nums">
-            <thead className="sticky top-0"><tr>{["#", "Picker", "Áreas", "Incidencias", "Bansas", "Und. dif.", "Faltante", "Sobrante", "Valor S/"].map((h, i) => <th key={h} className={`${th} ${i < 3 ? "text-left" : "text-right"}`}>{h}</th>)}</tr></thead>
+          <h2 className="mb-3 font-semibold text-marca">Incidencias por picker <span className="text-xs font-normal text-suave">· de más a menos incidencias · promedio = incidencias ÷ días con incidencia</span></h2>
+          <div className="max-h-[560px] overflow-auto"><table className="w-full min-w-[960px] text-sm tabular-nums">
+            <thead className="sticky top-0"><tr>{["#", "Picker", "Áreas", "Incidencias", "Días", "Prom./día", "Bansas", "Und. dif.", "Faltante", "Sobrante", "Valor S/"].map((h, i) => <th key={h} className={`${th} ${i < 3 ? "text-left" : "text-right"}`}>{h}</th>)}</tr></thead>
             <tbody>{(d?.pickers ?? []).map((x, i) => (
               <tr key={(x.u ?? "") + x.k} className="border-b border-borde text-right"><td className="px-2 py-1.5 text-left text-suave">{i + 1}</td>
                 <td className="px-2 py-1.5 text-left"><b>{x.k}</b>{x.u && x.u !== x.k && x.u !== "wms_api" && <span className="block font-mono text-[10px] text-suave">{x.u}</span>}</td>
                 <td className="max-w-48 truncate px-2 py-1.5 text-left text-xs text-suave">{x.areas}</td>
-                <td className="px-2 py-1.5">{fmtNum(N(x.inc))}</td><td className="px-2 py-1.5">{fmtNum(N(x.bansas))}</td><td className="px-2 py-1.5 font-semibold">{fmtNum(N(x.und))}</td>
+                <td className="px-2 py-1.5 font-bold">{fmtNum(N(x.inc))}</td><td className="px-2 py-1.5">{fmtNum(N(x.dias))}</td><td className="px-2 py-1.5">{N(x.prom).toFixed(2)}</td>
+                <td className="px-2 py-1.5">{fmtNum(N(x.bansas))}</td><td className="px-2 py-1.5 font-semibold">{fmtNum(N(x.und))}</td>
                 <td className="px-2 py-1.5 text-marca">{fmtNum(N(x.falt))}</td><td className="px-2 py-1.5 text-blue-700">{x.sobr ? `+${fmtNum(N(x.sobr))}` : "0"}</td>
                 <td className="px-2 py-1.5 font-bold">{fmtSoles(N(x.valor))}</td></tr>))}</tbody>
           </table></div>
         </section>
-        <div className="grid gap-4 lg:grid-cols-2">
-          <Barras titulo="Valor de la diferencia por área (S/)" fmt={fmtSoles} datos={(d?.por_area ?? []).map((x) => [x.k, N(x.valor)] as [string, number])} />
-          <Barras titulo="Incidencias por área" datos={(d?.por_area ?? []).map((x) => [x.k, N(x.inc)] as [string, number])} />
-        </div>
+        <section className="rounded-xl bg-tarjeta p-5">
+          <h2 className="mb-3 font-semibold text-marca">Incidencias por área <span className="text-xs font-normal text-suave">· de más a menos · promedio = incidencias ÷ días con incidencia</span></h2>
+          <div className="overflow-x-auto"><table className="w-full min-w-[720px] text-sm tabular-nums">
+            <thead><tr>{["Área", "Incidencias", "% del total", "Días", "Prom./día", "Bansas", "Und. dif.", "Valor S/"].map((h, i) => <th key={h} className={`${th} ${i ? "text-right" : "text-left"}`}>{h}</th>)}</tr></thead>
+            <tbody>{(d?.por_area ?? []).map((x) => (
+              <tr key={x.k} className="border-b border-borde text-right"><td className="px-2 py-1.5 text-left font-semibold">{x.k}</td><td className="px-2 py-1.5 font-bold">{fmtNum(N(x.inc))}</td>
+                <td className="px-2 py-1.5">{((N(x.inc) / Math.max(1, N(k.inc))) * 100).toFixed(2)}%</td><td className="px-2 py-1.5">{fmtNum(N(x.dias))}</td><td className="px-2 py-1.5 font-semibold">{N(x.prom).toFixed(2)}</td>
+                <td className="px-2 py-1.5">{fmtNum(N(x.bansas))}</td><td className="px-2 py-1.5">{fmtNum(N(x.und))}</td><td className="px-2 py-1.5">{fmtSoles(N(x.valor))}</td></tr>))}</tbody>
+          </table></div>
+        </section>
+        {(() => { const AS = d?.area_semana ?? [], sem = [...new Set(AS.map((x) => x.s))].sort(), top = (d?.por_area ?? []).slice(0, 6).map((x) => x.k);
+          return sem.length > 1 && <Lineas titulo="Tendencia de incidencias VAS por área (por semana · 6 áreas con más incidencias)" min={0} series={top}
+            datos={sem.map((s2) => ({ x: s2, ...Object.fromEntries(top.map((a) => [a, N(AS.find((y) => y.a === a && y.s === s2)?.inc)])) }))} />; })()}
         {(d?.por_dia?.length ?? 0) > 1 && <div className="grid gap-4 lg:grid-cols-2">
           <Barras titulo="Incidencias por día" datos={(d?.por_dia ?? []).map((x) => [`${x.d.slice(8)}/${x.d.slice(5, 7)}`, N(x.inc)] as [string, number])} />
           <Barras titulo="Valor de la diferencia por día (S/)" fmt={fmtSoles} datos={(d?.por_dia ?? []).map((x) => [`${x.d.slice(8)}/${x.d.slice(5, 7)}`, N(x.valor)] as [string, number])} /></div>}
