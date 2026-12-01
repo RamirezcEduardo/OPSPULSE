@@ -9,7 +9,7 @@ import { obtenerPermisos } from "@/lib/permisos";
 
 export const dynamic = "force-dynamic";
 type A = { id: number; fecha: string; auditor_asignado: string | null; auditor_id: string | null; area: string | null; usuario_reabasto: string | null; turno: string | null;
-  cod_alternat: string; descripcion: string | null; ubicacion: string; cant_sistema: number | null; cant_fisica: number | null; diferencia: number | null; observacion: string | null; validado_en: string | null };
+  cod_alternat: string; descripcion: string | null; ubicacion: string; cant_sistema: number | null; cant_fisica: number | null; diferencia: number | null; observacion: string | null; validado_en: string | null; hora_reabasto: string | null; cant_reabastecida: number | null };
 
 export default async function ReabastoPage({ searchParams }: { searchParams: Promise<{ desde?: string; hasta?: string }> }) {
   const sp = await searchParams;
@@ -36,7 +36,7 @@ export default async function ReabastoPage({ searchParams }: { searchParams: Pro
   const { data: pr } = skus.length ? await supabase.from("producto").select("cod_alternat,caja_estandar").in("cod_alternat", skus) : { data: [] };
   const cajas = new Map((pr ?? []).map((p) => [String(p.cod_alternat), Number(p.caja_estandar) || 0]));
   // Reabasto por unidades (lo reabastecido no es múltiplo del master pack): error de reabasto solo si falta igual o más de lo reabastecido.
-  const dif = dif0.map((x) => { const c = cajas.get(x.cod_alternat) ?? 0, rb = Number((x as { cant_reabastecida?: number | null }).cant_reabastecida ?? 0), d = Number(x.diferencia);
+  const dif = dif0.map((x) => { const c = cajas.get(x.cod_alternat) ?? 0, rb = Number(x.cant_reabastecida ?? 0), d = Number(x.diferencia);
     const porUnidades = rb > 0 && c > 1 && rb % c !== 0;
     return { ...x, caja: c, picking: porUnidades ? -d < rb : c > 1 && Math.abs(d) < c }; });
   const difReab = dif.filter((x) => !x.picking);
@@ -75,11 +75,11 @@ export default async function ReabastoPage({ searchParams }: { searchParams: Pro
           <div className="mt-3">
           {!dif.length ? <p className="text-sm text-suave">{val.length ? "✓ Todos los validados están conformes." : "Aún no hay validaciones."}</p> : (
             <div className="overflow-x-auto"><table className="w-full min-w-[860px] text-sm">
-              <thead className="text-left text-suave"><tr>{["Fecha", "Activo", "SKU", "Descripción", "Reabasteció", "WMS", "Físico", "Dif.", "Master", "Atribuible a", "Observación", "Auditor"].map((h) => <th key={h} className="border-b border-borde px-2 py-2 font-medium">{h}</th>)}</tr></thead>
+              <thead className="text-left text-suave"><tr>{["Fecha", "Activo", "SKU", "Descripción", "Reabasteció", "Turno", "WMS", "Físico", "Dif.", "Master", "Atribuible a", "Observación", "Auditor"].map((h) => <th key={h} className="border-b border-borde px-2 py-2 font-medium">{h}</th>)}</tr></thead>
               <tbody>{dif.sort((a, b) => Number(a.diferencia) - Number(b.diferencia)).map((x) => (
                 <tr key={x.id} className="border-b border-borde">
                   <td className="whitespace-nowrap px-2 py-2">{fmtFecha(x.fecha + "T12:00:00-05:00")}</td><td className="px-2 py-2 font-mono text-xs">{x.ubicacion}</td>
-                  <td className="px-2 py-2">{x.cod_alternat}</td><td className="max-w-56 truncate px-2 py-2">{x.descripcion}</td><td className="px-2 py-2">{x.usuario_reabasto}</td>
+                  <td className="px-2 py-2">{x.cod_alternat}</td><td className="max-w-56 truncate px-2 py-2">{x.descripcion}</td><td className="px-2 py-2">{x.usuario_reabasto}</td><td className="whitespace-nowrap px-2 py-2">{x.turno ?? "—"}{x.hora_reabasto ? <span className="block text-xs text-suave">{new Date(x.hora_reabasto).toLocaleTimeString("es-PE", { timeZone: "America/Lima", hour: "2-digit", minute: "2-digit" })}</span> : null}</td>
                   <td className="px-2 py-2 tabular-nums">{x.cant_sistema}</td><td className="px-2 py-2 tabular-nums">{x.cant_fisica}</td>
                   <td className={`px-2 py-2 font-bold tabular-nums ${Number(x.diferencia) < 0 ? "text-marca" : "text-blue-700"}`}>{Number(x.diferencia) > 0 ? "+" : ""}{x.diferencia}</td>
                   <td className="px-2 py-2 tabular-nums">{x.caja > 1 ? x.caja : "—"}</td>
