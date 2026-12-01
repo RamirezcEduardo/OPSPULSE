@@ -7,10 +7,10 @@ import { CargarVas } from "./Cargar";
 
 export const dynamic = "force-dynamic";
 type Ag = { k: string; inc: number; bansas: number; und: number; valor: number; dias: number; prom: number };
-type D = { rango: { min: string | null; max: string | null }; areas: string[] | null; dias: number; area_semana: { a: string; s: string; inc: number }[] | null;
+type D = { rango: { min: string | null; max: string | null }; areas: string[] | null; dias: number; area_semana: { a: string; s: string; inc: number }[] | null; area_mes: { a: string; m: string; inc: number; dias: number; valor: number }[] | null; mes: { m: string; inc: number; dias: number; valor: number }[] | null;
   kpi: { inc: number; bansas: number; falt: number; sobr: number; und: number; valor: number; vfalt: number; sin_costo: number; pickers: number };
   pickers: (Ag & { u: string | null; falt: number | null; sobr: number | null; areas: string | null })[] | null; por_area: Ag[] | null;
-  por_dia: { d: string; inc: number; und: number; valor: number }[] | null; skus: { k: string; d: string; inc: number; und: number; valor: number }[] | null };
+  skus: { k: string; d: string; inc: number; und: number; valor: number }[] | null };
 
 export default async function Vas({ searchParams }: { searchParams: Promise<{ desde?: string; hasta?: string; area?: string }> }) {
   const sp = await searchParams;
@@ -74,9 +74,24 @@ export default async function Vas({ searchParams }: { searchParams: Promise<{ de
         {(() => { const AS = d?.area_semana ?? [], sem = [...new Set(AS.map((x) => x.s))].sort(), top = (d?.por_area ?? []).slice(0, 6).map((x) => x.k);
           return sem.length > 1 && <Lineas titulo="Tendencia de incidencias VAS por área (por semana · 6 áreas con más incidencias)" min={0} series={top}
             datos={sem.map((s2) => ({ x: s2, ...Object.fromEntries(top.map((a) => [a, N(AS.find((y) => y.a === a && y.s === s2)?.inc)])) }))} />; })()}
-        {(d?.por_dia?.length ?? 0) > 1 && <div className="grid gap-4 lg:grid-cols-2">
-          <Barras titulo="Incidencias por día" datos={(d?.por_dia ?? []).map((x) => [`${x.d.slice(8)}/${x.d.slice(5, 7)}`, N(x.inc)] as [string, number])} />
-          <Barras titulo="Valor de la diferencia por día (S/)" fmt={fmtSoles} datos={(d?.por_dia ?? []).map((x) => [`${x.d.slice(8)}/${x.d.slice(5, 7)}`, N(x.valor)] as [string, number])} /></div>}
+        {(() => { const AM = d?.area_mes ?? [], meses = (d?.mes ?? []).map((x) => x.m), areas = (d?.por_area ?? []).map((x) => x.k);
+          const NM = ["", "Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Set", "Oct", "Nov", "Dic"], nm = (m: string) => `${NM[Number(m.slice(5))]} ${m.slice(2, 4)}`;
+          const celda = (inc: number, dias: number) => inc ? <><b>{fmtNum(inc)}</b><span className="block text-xs text-suave">{(inc / Math.max(1, dias)).toFixed(2)} / día</span></> : <span className="text-suave">—</span>;
+          return (
+          <section className="rounded-xl bg-tarjeta p-5">
+            <h2 className="mb-1 font-semibold text-marca">Promedio diario por área y mes</h2>
+            <p className="mb-3 text-xs text-suave">Incidencias del mes y su promedio por día (incidencias ÷ días con incidencia en el área). La última columna es el consolidado del periodo.</p>
+            <div className="overflow-x-auto"><table className="w-full min-w-[640px] text-sm tabular-nums">
+              <thead><tr><th className={`${th} text-left`}>Área</th>{meses.map((m) => <th key={m} className={`${th} text-right`}>{nm(m)}</th>)}<th className={`${th} text-right`}>Consolidado</th><th className={`${th} text-right`}>Valor S/</th></tr></thead>
+              <tbody>{areas.map((a) => { const t = (d?.por_area ?? []).find((x) => x.k === a)!; return (
+                <tr key={a} className="border-b border-borde text-right"><td className="px-2 py-1.5 text-left font-semibold">{a}</td>
+                  {meses.map((m) => { const c = AM.find((x) => x.a === a && x.m === m); return <td key={m} className="px-2 py-1.5">{celda(N(c?.inc), N(c?.dias))}</td>; })}
+                  <td className="bg-fondo px-2 py-1.5">{celda(N(t.inc), N(t.dias))}</td><td className="px-2 py-1.5">{fmtSoles(N(t.valor))}</td></tr>); })}
+                <tr className="bg-grafito/10 text-right font-bold"><td className="px-2 py-1.5 text-left">Total CD</td>
+                  {(d?.mes ?? []).map((x) => <td key={x.m} className="px-2 py-1.5">{celda(N(x.inc), N(x.dias))}</td>)}
+                  <td className="px-2 py-1.5">{celda(N(k.inc), N(d?.dias))}</td><td className="px-2 py-1.5">{fmtSoles(N(k.valor))}</td></tr></tbody>
+            </table></div>
+          </section>); })()}
         <section className="rounded-xl bg-tarjeta p-5">
           <h2 className="mb-3 font-semibold text-marca">SKU con más valor en diferencia</h2>
           <div className="overflow-x-auto"><table className="w-full min-w-[640px] text-sm tabular-nums">
