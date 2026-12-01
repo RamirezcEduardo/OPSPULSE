@@ -35,7 +35,10 @@ export default async function ReabastoPage({ searchParams }: { searchParams: Pro
   const skus = [...new Set(dif0.map((x) => x.cod_alternat))];
   const { data: pr } = skus.length ? await supabase.from("producto").select("cod_alternat,caja_estandar").in("cod_alternat", skus) : { data: [] };
   const cajas = new Map((pr ?? []).map((p) => [String(p.cod_alternat), Number(p.caja_estandar) || 0]));
-  const dif = dif0.map((x) => { const c = cajas.get(x.cod_alternat) ?? 0; return { ...x, caja: c, picking: c > 1 && Math.abs(Number(x.diferencia)) < c }; });
+  // Reabasto por unidades (lo reabastecido no es múltiplo del master pack): error de reabasto solo si falta igual o más de lo reabastecido.
+  const dif = dif0.map((x) => { const c = cajas.get(x.cod_alternat) ?? 0, rb = Number((x as { cant_reabastecida?: number | null }).cant_reabastecida ?? 0), d = Number(x.diferencia);
+    const porUnidades = rb > 0 && c > 1 && rb % c !== 0;
+    return { ...x, caja: c, picking: porUnidades ? -d < rb : c > 1 && Math.abs(d) < c }; });
   const difReab = dif.filter((x) => !x.picking);
   const falt = dif.reduce((s, x) => s + Math.min(0, Number(x.diferencia)), 0);
   const sob = dif.reduce((s, x) => s + Math.max(0, Number(x.diferencia)), 0);

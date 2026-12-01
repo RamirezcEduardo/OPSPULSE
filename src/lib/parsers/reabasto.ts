@@ -94,6 +94,46 @@ export function mapearActivo(r: Record<string, string>) {
     cant_sistema: n(r["CANT. WMS"]),
     cant_fisica: n(r["CANT. FISICO"] || r["CANT. FÍSICO"]),
     observacion: r["OBSERVACION"] || r["OBSERVACIÓN"] || null,
+    cant_reabastecida: null as number | null,
+    hora_reabasto: null as string | null,
   };
 }
 export type FilaActivo = ReturnType<typeof mapearActivo>;
+
+/** Turno del reabasto por hora de Lima: Amanecida antes de 07:00, Mañana 07:00–15:59, Tarde desde 16:00. */
+export const turnoReabasto = (iso: string | null) => { if (!iso) return null; const h = Number(iso.slice(11, 13)); return h < 7 ? "Amanecida" : h < 16 ? "Mañana" : "Tarde"; };
+
+/** Export de Asignación del WMS (reabastos del día): una fila por ubicación activa + SKU, con lo reabastecido sumado y la cantidad actual del sistema. */
+export function mapearActivosWms(filas: Record<string, string>[]): FilaActivo[] {
+  const g = new Map<string, { r: Record<string, string>; reab: number; iso: string | null; usuarios: Map<string, number> }>();
+  for (const r of filas) {
+    if (/^cancel/i.test(r["Estado de tarea"] ?? "")) continue;
+    const ub = (r["Ubic destino"] ?? "").trim().toUpperCase(), sku = (r["Cod Alternat"] ?? "").trim();
+    if (!ub || !sku) continue;
+    const k = `${ub}|${sku}`, iso = fechaLima(r["Fe y Hr Crea"]);
+    const v = g.get(k) ?? { r, reab: 0, iso, usuarios: new Map() };
+    v.reab += num(r["Cantidad asignada"]) ?? 0;
+    if (iso && (!v.iso || iso < v.iso)) v.iso = iso;
+    const u = (r["Usuario Modificac"] ?? "").trim(); if (u) v.usuarios.set(u, (v.usuarios.get(u) ?? 0) + 1);
+    g.set(k, v);
+  }
+  return [...g.values()].map(({ r, reab, iso, usuarios }) => {
+    const ub = (r["Ubic destino"] ?? "").trim().toUpperCase();
+    return {
+      fecha: iso ? iso.slice(0, 10) : new Date().toLocaleDateString("en-CA", { timeZone: "America/Lima" }),
+      auditor_asignado: null as string | null,
+      area: /^MZ(\d)-/.test(ub) ? `MEZZANINE ${ub.match(/^MZ(\d)/)![1]}` : "",
+      usuario_reabasto: [...usuarios].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null,
+      turno: turnoReabasto(iso),
+      producto: (r["Producto"] ?? "").replace(/^="?|"$/g, "") || null,
+      descripcion: r["Descripcion"] || null,
+      cod_alternat: (r["Cod Alternat"] ?? "").trim(),
+      ubicacion: ub,
+      cant_sistema: num(r["Cantidad actual"]),
+      cant_fisica: null as number | null,
+      observacion: null as string | null,
+      cant_reabastecida: reab,
+      hora_reabasto: iso,
+    };
+  });
+}
