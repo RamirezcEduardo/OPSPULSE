@@ -1,3 +1,4 @@
+import { normArea } from "../areas";
 import { fechaFlexible } from "./csv";
 
 /** Igual que la hoja «Parámetros» de los archivos ERU mensuales. */
@@ -22,7 +23,7 @@ export function resumirEru(filas: Record<string, string>[]) {
     const iso = fechaFlexible(r["Fe y Hr Crea"]);
     const grupo = CONTEO.has(cod) ? "CONTEO" : AJUSTE.has(cod) ? "AJUSTE" : "DESCARTAR";
     return { r, cod, iso, dia: iso?.slice(0, 10) ?? null, grupo, un: n(r["Un Ajust"]), ubic: (r["Ubicacion"] ?? "").trim(), sku: (r["Cod Alternat"] ?? "").trim(),
-      ubi: r["UBI"]?.trim() || null, area: r["ubic_area"]?.trim() || null, sub: r["sub_area"]?.trim() || null };
+      ubi: r["UBI"]?.trim() || null, area: normArea(r["ubic_area"]?.trim()) || null, sub: r["sub_area"]?.trim() || null };
   }).filter((x) => x.dia && x.grupo !== "DESCARTAR");
 
   // Mes del archivo = el más frecuente (los días de otros meses se ignoran, como en la hoja)
