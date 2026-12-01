@@ -3,10 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 
-export async function spIniciar(mes: string, archivo: string, filas: number) {
+export async function spIniciar(desde: string | null, hasta: string | null, archivo: string, filas: number) {
   const s = await createClient();
   const { data: cl } = await s.auth.getClaims();
-  const { error: e0 } = await s.rpc("shortpick_borrar_mes", { p_mes: mes });
+  const { error: e0 } = desde && hasta ? await s.rpc("shortpick_borrar_rango", { p_desde: desde, p_hasta: hasta }) : { error: null };
   if (e0) return { ok: false as const, mensaje: e0.message };
   const { data, error } = await s.from("carga").insert({ fuente: "SHORTPICK_MES", archivo, filas, cargado_por: cl?.claims?.sub }).select("id").single();
   if (error) return { ok: false as const, mensaje: error.message };

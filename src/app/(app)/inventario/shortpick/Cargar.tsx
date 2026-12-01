@@ -22,12 +22,13 @@ export function CargarShortpick({ cargados }: { cargados: string[] }) {
       setPrev({ archivo: f.name, r: resumirShortpickMes(filas) });
     } catch (e) { setMsg({ ok: false, t: (e as Error).message }); } finally { setPaso(null); }
   }
+  const rango = (d: string[]) => !d.length ? "" : d.length === 1 ? `del ${d[0].slice(8)}/${d[0].slice(5, 7)}` : `del ${d[0].slice(8)}/${d[0].slice(5, 7)} al ${d[d.length - 1].slice(8)}/${d[d.length - 1].slice(5, 7)}`;
   async function cargar() {
     if (!prev) return;
     const { r } = prev;
     try {
       setPaso("Preparando…");
-      const c = await spIniciar(r.mes, prev.archivo, r.filas);
+      const c = await spIniciar(r.desde, r.hasta, prev.archivo, r.filas);
       if (!c.ok) throw new Error(c.mensaje);
       for (let i = 0; i < r.movs.length; i += 1000) {
         setPaso(`Guardando ${fmtNum(Math.min(i + 1000, r.movs.length))} / ${fmtNum(r.movs.length)}…`);
@@ -35,21 +36,21 @@ export function CargarShortpick({ cargados }: { cargados: string[] }) {
         if (!x.ok) throw new Error(x.mensaje);
       }
       await spTerminar(c.id, r.movs.length);
-      setMsg({ ok: true, t: `Shortpick ${r.mes} cargado ✓ (también entra a la bolsa)` }); setPrev(null); router.refresh();
+      setMsg({ ok: true, t: `Shortpick cargado ✓ ${rango(r.dias)} (también entra a la bolsa)` }); setPrev(null); router.refresh();
     } catch (e) { setMsg({ ok: false, t: `Error: ${(e as Error).message}` }); } finally { setPaso(null); }
   }
   return (
     <section className="rounded-xl bg-tarjeta p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div><h2 className="font-semibold">Cargar shortpick del mes</h2>
-          <p className="text-sm text-suave">Archivo mensual de shortpick (hoja DATA, Excel o CSV). Se toman los códigos 4 y 17; si el mes ya existe, se reemplaza.</p></div>
+        <div><h2 className="font-semibold">Cargar shortpick</h2>
+          <p className="text-sm text-suave">Historial de actividad del WMS (mensual o del día, Excel o CSV). Se toman los códigos 4 y 17; solo se reemplaza el rango de fecha y hora que trae el archivo (no borra el resto del día ni del mes).</p></div>
         <label className="flex h-11 cursor-pointer items-center gap-2 rounded-lg bg-marca px-4 text-sm font-semibold text-white"><Upload size={16} /> Elegir archivo
           <input type="file" accept={ACEPTA} className="sr-only" disabled={!!paso} onChange={(e) => e.target.files?.[0] && leer(e.target.files[0])} /></label>
       </div>
       {prev && (
         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-borde p-3 text-sm">
           <span className="font-medium">{prev.archivo}</span>
-          <span>Mes <b>{prev.r.mes}</b>{cargados.includes(prev.r.mes) && <span className="ml-1 text-amber-700">(ya cargado: se reemplazará)</span>}</span>
+          <span>Días <b>{rango(prev.r.dias).replace("del ", "")}</b> ({prev.r.dias.length}){prev.r.meses.some((m) => cargados.includes(m)) && <span className="ml-1 text-amber-700">(se reemplaza solo ese rango de horas)</span>}</span>
           <span>{fmtNum(prev.r.filas)} filas</span><span>{fmtNum(prev.r.movs.length)} líneas de shortpick</span>
           <div className="ml-auto flex gap-2">
             <button onClick={() => setPrev(null)} className="h-10 rounded-lg border border-borde px-3">Cancelar</button>
