@@ -43,7 +43,7 @@ export default async function Vas({ searchParams }: { searchParams: Promise<{ de
         <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
           {[["Incidencias", fmtNum(N(k.inc)), `${fmtNum(N(k.pickers))} pickers`, ""], ["Bansas con diferencia", fmtNum(N(k.bansas)), "LPN distintas", ""],
             ["Unidades con diferencia", fmtNum(N(k.und)), `${fmtNum(N(k.falt))} faltante · +${fmtNum(N(k.sobr))} sobrante`, ""],
-            ["Valor de la diferencia", fmtSoles(N(k.valor)), "faltante + sobrante", "text-marca"], ["Valor faltante", fmtSoles(N(k.vfalt)), "unidades de menos", "text-marca"],
+            ["Valor de la diferencia", fmtSoles(N(k.valor)), `faltante ${fmtSoles(N(k.vfalt))} + sobrante ${fmtSoles(N(k.valor) - N(k.vfalt))}`, "text-marca"], ["Valor faltante", fmtSoles(N(k.vfalt)), `${fmtNum(-N(k.falt))} und · auditoría < actual`, "text-marca"],
             ["Sin costo en maestro", fmtNum(N(k.sin_costo)), "no se valorizan", N(k.sin_costo) ? "text-amber-600" : ""]].map(([a, b, c, col]) => (
             <div key={a} className="rounded-xl bg-tarjeta p-4"><p className="text-xs text-suave">{a}</p><p className={`mt-1 text-xl font-bold tabular-nums ${col}`}>{b}</p><p className="text-xs text-suave">{c}</p></div>))}
         </section>
