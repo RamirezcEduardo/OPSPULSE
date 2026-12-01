@@ -71,3 +71,11 @@ export async function programarActivos(plan: Record<string, number[]>, fechas: s
   const d = data as { asignados: number; borrados: number };
   return { ok: true, mensaje: `${d.asignados} ubicaciones programadas · ${d.borrados} ubicaciones no programadas se limpiaron.` };
 }
+
+export async function desasignarActivos(ids: number[]) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("activos_desasignar", { p_ids: ids });
+  if (error) return { ok: false, mensaje: error.message.replace(/^.*?: /, "") };
+  revalidatePath("/operaciones/reabasto");
+  return { ok: true, mensaje: `${data} ubicaciones desasignadas: vuelven a «sin auditor».` };
+}

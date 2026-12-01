@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { asignarAuditor } from "./actions";
+import { asignarAuditor, desasignarActivos } from "./actions";
 
 type F = { id: number; fecha: string; ubicacion: string; cod_alternat: string; descripcion: string | null; area: string | null; usuario_reabasto: string | null; auditor_id: string | null; auditor_asignado: string | null; validado_en: string | null };
 type Aud = { id: string; nombre: string; usuario: string; rol: string };
@@ -30,7 +30,10 @@ export function Asignar({ filas, auditores }: { filas: F[]; auditores: Aud[] }) 
           </select>
           <button disabled={!aud || !sel.size || pend} onClick={() => start(async () => {
             const r = await asignarAuditor([...sel], aud); setMsg({ ok: r.ok, t: r.mensaje }); if (r.ok) setSel(new Set());
-          })} className="h-10 rounded-lg bg-marca px-4 text-sm font-semibold text-white disabled:opacity-40">{pend ? "Asignando…" : `Asignar ${sel.size || ""}`}</button>
+          })} className="h-10 rounded-lg bg-marca px-4 text-sm font-semibold text-white disabled:opacity-40">{pend ? "Guardando…" : `Asignar ${sel.size || ""}`}</button>
+          <button disabled={!sel.size || pend} onClick={() => start(async () => {
+            const r = await desasignarActivos([...sel]); setMsg({ ok: r.ok, t: r.mensaje }); if (r.ok) setSel(new Set());
+          })} className="h-10 rounded-lg border border-marca px-4 text-sm font-semibold text-marca disabled:opacity-40">Desasignar {sel.size || ""}</button>
         </div>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
