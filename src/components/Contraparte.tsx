@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { Search } from "lucide-react";
-import { consultarContraparte, crucesCercanos, type Cercano, type Mov } from "@/app/(app)/inventario/cruces/actions";
+import { consultarContraparte, crucesCercanos, crucesPresentacion, type Cercano, type CrucePres, type Mov } from "@/app/(app)/inventario/cruces/actions";
 import { fmtFecha, fmtNum, fmtSoles } from "@/lib/formato";
 import { cercania, parseUbicacion } from "@/lib/ubicacion";
 
@@ -25,9 +25,10 @@ export function Contraparte({ sku, pendientes, desde, auto = false, referencia }
   const [p, start] = useTransition();
   const [ini, setIni] = useState(desde ?? "");
   const [cerca, setCerca] = useState<Cercano[] | null>(null);
+  const [pres, setPres] = useState<CrucePres[] | null>(null);
   const consultar = () => start(async () => {
-    const [r, c] = await Promise.all([consultarContraparte(sku, ini || null), referencia ? crucesCercanos(referencia, sku, ini || null) : Promise.resolve(null)]);
-    setErr(r.ok ? null : r.mensaje); setMovs(r.movs); setCerca(c);
+    const [r, c, pr] = await Promise.all([consultarContraparte(sku, ini || null), referencia ? crucesCercanos(referencia, sku, ini || null) : Promise.resolve(null), crucesPresentacion(sku, ini || null)]);
+    setErr(r.ok ? null : r.mensaje); setMovs(r.movs); setCerca(c); setPres(pr);
   });
   const desc = (movs ?? []).find((m) => m.descripcion)?.descripcion ?? "";
   const marca = desc.split(/\s+/)[0]?.toUpperCase() ?? "";
@@ -62,6 +63,16 @@ export function Contraparte({ sku, pendientes, desde, auto = false, referencia }
           <p className="mb-1 font-semibold text-green-800">Dónde está el positivo (saldo después de netear):</p>
           <ul className="flex flex-col gap-1">{positivos.slice(0, 8).map((x) => (
             <li key={x.k} className="flex flex-wrap justify-between gap-2"><span><b className="font-mono">{x.k}</b><Cerca de={referencia} u={x.k} /> · {x.area ?? ""}{x.grupo && !x.k.startsWith("Grupo") ? ` · grupo ${x.grupo}` : ""} · último {fmtFecha(x.fecha)}</span><b className="text-green-700">+{fmtNum(x.un)} und</b></li>))}</ul>
+        </div>)}
+      {pres && pres.length > 0 && (
+        <div className="rounded-lg border border-purple-300 p-2 text-sm">
+          <p className="font-semibold text-purple-900 dark:text-purple-300">Cruce entre presentaciones del mismo producto (caja vs unidad)</p>
+          <p className="mb-1 text-xs text-suave">Movimientos de signo contrario cuyas unidades equivalen (cajas × unidades por caja), con hasta 15 días de diferencia.</p>
+          <ul className="flex flex-col gap-1.5">{pres.map((x, i) => (
+            <li key={i} className="rounded bg-purple-50 p-1.5 dark:bg-purple-950/30">
+              <b className="text-purple-900 dark:text-purple-200">{x.equivalencia}</b>
+              <span className="block text-xs">Este SKU: <b>{Number(x.un_base) > 0 ? "+" : ""}{fmtNum(Number(x.un_base))}</b> ({x.factor_base > 1 ? `caja x ${x.factor_base}` : "unidad"}) el {fmtFecha(x.fecha_base)}{x.ubic_base ? <> en <span className="font-mono">{x.ubic_base}</span></> : null}</span>
+              <span className="block text-xs"><b>{x.cod_alternat}</b> · {x.descripcion}: <b>{Number(x.un) > 0 ? "+" : ""}{fmtNum(Number(x.un))}</b> ({x.factor > 1 ? `caja x ${x.factor}` : "unidad"}) el {fmtFecha(x.fecha)}{x.ubicacion ? <> en <span className="font-mono">{x.ubicacion}</span></> : null}</span></li>))}</ul>
         </div>)}
       {cerca && (
         <div className="rounded-lg border border-blue-300 p-2 text-sm">

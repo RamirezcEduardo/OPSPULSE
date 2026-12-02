@@ -18,3 +18,11 @@ export async function crucesCercanos(ubic: string, sku: string, desde: string | 
   const { data, error } = await s.rpc("cruces_cercanos", { p_ubic: ubic, p_sku: sku.trim(), p_desde: desde || null });
   return error ? ([] as Cercano[]) : ((data ?? []) as Cercano[]);
 }
+
+export type CrucePres = { fecha_base: string; un_base: number; factor_base: number; ubic_base: string | null; cod_alternat: string; descripcion: string; fecha: string; un: number; factor: number; ubicacion: string | null; equivalencia: string };
+/** Cruce entre presentaciones del mismo producto (caja × N und vs unidad suelta) con movimientos de signo contrario equivalentes. */
+export async function crucesPresentacion(sku: string, desde: string | null) {
+  const s = await createClient();
+  const { data, error } = await s.rpc("cruces_presentacion", { p_sku: sku.trim(), p_desde: desde || null });
+  return error ? ([] as CrucePres[]) : ((data ?? []) as CrucePres[]);
+}
