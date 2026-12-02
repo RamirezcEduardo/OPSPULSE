@@ -27,7 +27,7 @@ export function Contraparte({ sku, pendientes, desde, auto = false, referencia }
   const [cerca, setCerca] = useState<Cercano[] | null>(null);
   const [pres, setPres] = useState<CrucePres[] | null>(null);
   const consultar = () => start(async () => {
-    const [r, c, pr] = await Promise.all([consultarContraparte(sku, ini || null), referencia ? crucesCercanos(referencia, sku, ini || null) : Promise.resolve(null), crucesPresentacion(sku, ini || null)]);
+    const [r, c, pr] = await Promise.all([consultarContraparte(sku, ini || null), referencia ? crucesCercanos(referencia, sku, ini || null) : Promise.resolve(null), crucesPresentacion(sku, ini || null, pendientes ?? null)]);
     setErr(r.ok ? null : r.mensaje); setMovs(r.movs); setCerca(c); setPres(pr);
   });
   const desc = (movs ?? []).find((m) => m.descripcion)?.descripcion ?? "";
@@ -71,7 +71,8 @@ export function Contraparte({ sku, pendientes, desde, auto = false, referencia }
           <ul className="flex flex-col gap-1.5">{pres.map((x, i) => (
             <li key={i} className="rounded bg-purple-50 p-1.5 dark:bg-purple-950/30">
               <b className="text-purple-900 dark:text-purple-200">{x.equivalencia}</b>
-              <span className="block text-xs">Este SKU: <b>{Number(x.un_base) > 0 ? "+" : ""}{fmtNum(Number(x.un_base))}</b> ({x.factor_base > 1 ? `caja x ${x.factor_base}` : "unidad"}) el {fmtFecha(x.fecha_base)}{x.ubic_base ? <> en <span className="font-mono">{x.ubic_base}</span></> : null}</span>
+              <span className="ml-2 rounded-full bg-purple-600 px-1.5 py-0.5 text-[10px] font-bold text-white">{x.origen === "Bulto pendiente" ? "Desde el bulto pendiente" : "Desde un movimiento"}</span>
+              <span className="block text-xs">{x.origen === "Bulto pendiente" ? "Pendiente del bulto" : "Este SKU"}: <b>{Number(x.un_base) > 0 ? "+" : ""}{fmtNum(Number(x.un_base))}</b> ({x.factor_base > 1 ? `caja x ${x.factor_base}` : "unidad"}) {x.origen === "Bulto pendiente" ? "" : ` el ${fmtFecha(x.fecha_base)}`}{x.ubic_base ? <> en <span className="font-mono">{x.ubic_base}</span></> : null}</span>
               <span className="block text-xs"><b>{x.cod_alternat}</b> · {x.descripcion}: <b>{Number(x.un) > 0 ? "+" : ""}{fmtNum(Number(x.un))}</b> ({x.factor > 1 ? `caja x ${x.factor}` : "unidad"}) el {fmtFecha(x.fecha)}{x.ubicacion ? <> en <span className="font-mono">{x.ubicacion}</span></> : null}</span></li>))}</ul>
         </div>)}
       {cerca && (
