@@ -43,6 +43,11 @@ export default async function Eru({ searchParams }: { searchParams: Promise<{ me
   const eruPrevio = new Map(eruPor(previo, (x) => x.area));
   const sum = (a: R[]) => [a.reduce((t, x) => t + x.contadas, 0), a.reduce((t, x) => t + x.con_error, 0)] as const;
   const [c, e] = sum(r); const [ca, ea] = sum(r.filter((x) => x.ubi === "ACTIVO")); const [cr, er] = sum(r.filter((x) => x.ubi === "RESERVA"));
+  // Variación por la última carga: ERU con todo vs ERU sin el último día cargado
+  const ultDia = r.reduce((m, x) => (x.dia > m ? x.dia : m), "");
+  const sinUlt = r.filter((x) => x.dia < ultDia);
+  const varia = (rows: R[], f: (x: R) => boolean) => { const [c1, e1] = sum(rows.filter(f)), [c0, e0] = sum(sinUlt.filter(f)); return c0 && c1 ? (pct(c1, e1) - pct(c0, e0)) * 100 : null; };
+  const Var = ({ d }: { d: number | null }) => d == null ? null : <span className={`ml-2 align-middle text-sm font-semibold ${d > 0 ? "text-green-600" : d < 0 ? "text-red-600" : "text-suave"}`} title={`Variación por la carga del ${ultDia.split("-").reverse().join("/")}`}>{d > 0 ? "▲" : d < 0 ? "▼" : "="} {Math.abs(d) < 0.01 && d !== 0 ? Math.abs(d).toFixed(4) : Math.abs(d).toFixed(2)} pts</span>;
   const color = (x: number) => (x >= 0.98 ? "text-green-700" : x < 0.95 ? "text-marca" : "text-amber-600");
 
   const mk = () => { let q = s.from("eru_producto").select("dia,ubi,descripcion,area,faltante,sobrante");
@@ -115,10 +120,10 @@ export default async function Eru({ searchParams }: { searchParams: Promise<{ me
       </header>
       {!todo.length ? <p className="rounded-xl bg-tarjeta p-6 text-sm text-suave">Aún no hay meses cargados. Sube el archivo ERU del mes.</p> : (<>
         <Kpis items={[
-          { t: "ERU general", v: <span className={color(pct(c, e))}>{fp(pct(c, e))}</span> },
+          { t: "ERU general", v: <><span className={color(pct(c, e))}>{fp(pct(c, e))}</span><Var d={varia(r, () => true)} /></>, s: ultDia ? `vs. antes de la carga del ${ultDia.slice(8)}/${ultDia.slice(5, 7)}` : undefined },
           { t: "Ubicaciones contadas", v: fmtNum(c) }, { t: "Con error", v: fmtNum(e), alerta: e > 0 },
-          { t: "ERU ACTIVO", v: <span className={color(pct(ca, ea))}>{fp(pct(ca, ea))}</span>, s: `${fmtNum(ca)} contadas` },
-          { t: "ERU RESERVA", v: <span className={color(pct(cr, er))}>{fp(pct(cr, er))}</span>, s: `${fmtNum(cr)} contadas` },
+          { t: "ERU ACTIVO", v: <><span className={color(pct(ca, ea))}>{fp(pct(ca, ea))}</span><Var d={varia(r, (x) => x.ubi === "ACTIVO")} /></>, s: `${fmtNum(ca)} contadas` },
+          { t: "ERU RESERVA", v: <><span className={color(pct(cr, er))}>{fp(pct(cr, er))}</span><Var d={varia(r, (x) => x.ubi === "RESERVA")} /></>, s: `${fmtNum(cr)} contadas` },
         ]} />
         <div className="grid gap-4 lg:grid-cols-2">
           <Lineas titulo="ERU por mes" etiquetas datos={serie((x) => x.mes, (m) => MESES[Number(m.slice(5)) - 1])} series={["ERU"]} />
