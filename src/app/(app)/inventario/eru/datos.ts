@@ -18,7 +18,7 @@ export async function eruMensual() {
   const s = await createClient();
   const filas: { mes: string; contadas: number; con_error: number; ubi: string | null }[] = [];
   for (let d = 0; ; d += 1000) {
-    const { data } = await s.from("eru_resumen").select("mes,contadas,con_error,ubi").order("id").range(d, d + 999);
+    const { data } = await s.from("eru_resumen").select("mes,contadas,con_error,ubi").not("ubi", "is", null).order("id").range(d, d + 999);
     filas.push(...(data ?? [])); if (!data || data.length < 1000) break;
   }
   const m = new Map<string, [number, number]>();

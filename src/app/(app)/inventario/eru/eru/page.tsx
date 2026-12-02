@@ -23,7 +23,7 @@ export default async function Eru({ searchParams }: { searchParams: Promise<{ me
   const mes = sp.mes ?? "";
   const todo: R[] = [];
   for (let d = 0; meses.length; d += 1000) {
-    let q0 = s.from("eru_resumen").select("mes,dia,semana,ubi,area,subarea,pasillo,nivel,contadas,con_error").order("id").range(d, d + 999);
+    let q0 = s.from("eru_resumen").select("mes,dia,semana,ubi,area,subarea,pasillo,nivel,contadas,con_error").not("ubi", "is", null).order("id").range(d, d + 999);
     if (mes) q0 = q0.eq("mes", mes);
     const { data } = await q0;
     todo.push(...((data ?? []) as R[])); if (!data || data.length < 1000) break;
@@ -37,7 +37,7 @@ export default async function Eru({ searchParams }: { searchParams: Promise<{ me
   if (sp.semana) { const i = semanas.indexOf(sp.semana); previo = i > 0 ? todo.filter((x) => x.semana === semanas[i - 1] && filtroTA(x)) : []; etqVar = "vs sem. anterior"; }
   else if (mes) {
     const ant = meses[meses.indexOf(mes) + 1];
-    for (let d = 0; ant; d += 1000) { const { data } = await s.from("eru_resumen").select("mes,dia,semana,ubi,area,subarea,pasillo,nivel,contadas,con_error").eq("mes", ant).order("id").range(d, d + 999); previo.push(...((data ?? []) as R[])); if (!data || data.length < 1000) break; }
+    for (let d = 0; ant; d += 1000) { const { data } = await s.from("eru_resumen").select("mes,dia,semana,ubi,area,subarea,pasillo,nivel,contadas,con_error").not("ubi", "is", null).eq("mes", ant).order("id").range(d, d + 999); previo.push(...((data ?? []) as R[])); if (!data || data.length < 1000) break; }
     previo = previo.filter(filtroTA); etqVar = "vs mes anterior";
   } else { const ult = [...new Set(todo.map((x) => x.semana))].sort().at(-1); previo = todo.filter((x) => x.semana !== ult && filtroTA(x)); etqVar = "cambio por la última semana"; }
   const eruPrevio = new Map(eruPor(previo, (x) => x.area));
