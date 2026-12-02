@@ -67,7 +67,7 @@ export function Contraparte({ sku, pendientes, desde, auto = false, referencia }
       {pres && pres.length > 0 && (
         <div className="rounded-lg border border-purple-300 p-2 text-sm">
           <p className="font-semibold text-purple-900 dark:text-purple-300">Cruce entre presentaciones del mismo producto (caja vs unidad)</p>
-          <p className="mb-1 text-xs text-suave">Movimientos de signo contrario cuyas unidades equivalen (cajas × unidades por caja), con hasta 15 días de diferencia.</p>
+          <p className="mb-1 text-xs text-suave">{pendientes ? `Solo lo que cuadra con lo pendiente del bulto (${fmtNum(pendientes)} und), convertido con las unidades por caja («X N U» en la descripción).` : "Movimientos de signo contrario cuyas unidades equivalen (cajas × unidades por caja), con hasta 15 días de diferencia."}</p>
           <ul className="flex flex-col gap-1.5">{pres.map((x, i) => (
             <li key={i} className="rounded bg-purple-50 p-1.5 dark:bg-purple-950/30">
               <b className="text-purple-900 dark:text-purple-200">{x.equivalencia}</b>
