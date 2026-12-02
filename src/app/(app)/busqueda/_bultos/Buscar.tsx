@@ -1,13 +1,13 @@
 "use client";
 
 import { arreglarTexto } from "@/lib/parsers/csv";
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { Search } from "lucide-react";
 import { Fotos } from "@/components/Fotos";
 import { CopiarLista } from "@/components/CopiarLista";
 import { Contraparte } from "@/components/Contraparte";
 import { fmtNum, fmtSoles } from "@/lib/formato";
-import { asignarResponsables, pasarAjuste, registrarRecuperacion } from "./actions";
+import { areaDeUbicacion, asignarResponsables, pasarAjuste, registrarRecuperacion } from "./actions";
 import { AjusteBtn } from "./AjusteBtn";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -68,7 +68,7 @@ export function BuscarBultos({ clas, bultos, supervisores, usuarios }: { semana?
         <p className="font-mono text-xl font-extrabold">{sel.nro_lpn}</p>
         <p className="mt-1 font-semibold">{sel.cod_alternat} · {sel.descripcion}</p>
         <p className="text-sm text-suave">Ubicación {sel.ubicacion ?? "—"} · {sel.dias_demora} días{sel.nro_grupo ? ` · Grupo ${sel.nro_grupo}` : ""}</p>
-        {sel.ubicacion_envio && <p className="mt-1 rounded-lg bg-fondo p-2 text-sm">📍 Reportado en <b className="font-mono">{sel.ubicacion_envio}</b>
+        {sel.ubicacion_envio && <p className="mt-1 rounded-lg bg-fondo p-2 text-sm">📍 Reportado en <b className="font-mono">{sel.ubicacion_envio}</b><AreaUbic u={sel.ubicacion_envio} />
           {Array.isArray(sel.otras_ubicaciones) && sel.otras_ubicaciones.length > 1 && <span className="text-suave"> · también: {sel.otras_ubicaciones.map((o: { ubicacion: string }) => o.ubicacion).filter((u: string) => u !== sel.ubicacion_envio).join(", ")}</span>}</p>}
         <p className={`mt-1 rounded-lg p-2 text-sm font-semibold ${String(sel.diagnostico).startsWith("MASTER") ? "bg-blue-100 text-blue-900" : String(sel.diagnostico).startsWith("UNIDADES") ? "bg-amber-100 text-amber-900" : "bg-fondo"}`}>
           🔎 {sel.diagnostico}{sel.caja_estandar > 1 ? ` · caja de ${sel.caja_estandar} und` : ""}{sel.masters ? ` · ${sel.masters} master${sel.masters > 1 ? "s" : ""}` : ""}{sel.unidades_sueltas ? ` + ${sel.unidades_sueltas} und` : ""}</p>
@@ -141,4 +141,10 @@ export function BuscarBultos({ clas, bultos, supervisores, usuarios }: { semana?
       </div>
     </div>
   );
+}
+
+function AreaUbic({ u }: { u: string }) {
+  const [a, setA] = useState<string | null>(null);
+  useEffect(() => { let vivo = true; areaDeUbicacion(u).then((x) => { if (vivo) setA(x); }); return () => { vivo = false; }; }, [u]);
+  return a ? <span className="ml-2 rounded-full bg-grafito px-2 py-0.5 text-xs font-semibold text-white">{a}</span> : null;
 }

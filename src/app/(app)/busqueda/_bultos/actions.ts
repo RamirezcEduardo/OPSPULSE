@@ -89,3 +89,13 @@ export async function pasarAjuste(clas: Clas, id: number, comentario: string) {
   revalidatePath(ruta(clas)); revalidatePath("/busqueda/resumen");
   return { ok: true, mensaje: "Pasado a ajuste." };
 }
+
+/** Área de una ubicación según el maestro de ubicaciones (MZ1/MZ2 por prefijo). */
+export async function areaDeUbicacion(ubic: string) {
+  const u = ubic.trim().toUpperCase();
+  const mz = u.match(/^MZ(\d)-/);
+  if (mz) return `MEZZANINE ${mz[1]}`;
+  const supabase = await createClient();
+  const { data } = await supabase.from("ubicacion_area").select("area").eq("ubicacion", u).maybeSingle();
+  return (data?.area as string | undefined) ?? null;
+}
