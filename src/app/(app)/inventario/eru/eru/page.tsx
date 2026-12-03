@@ -73,11 +73,11 @@ export default async function Eru({ searchParams }: { searchParams: Promise<{ me
   const celda = (a: R[]) => { const [cc, ee] = sum(a); return cc ? pct(cc, ee) : null; };
   const flecha = (v: number | null) => (v == null ? "" : `${v >= 0.95 ? "▲" : v >= 0.85 ? "►" : "▼"} ${fp(v)}`);
   const colorF = (v: number | null) => (v == null ? "" : v >= 0.95 ? "text-green-700 dark:text-green-400" : v >= 0.85 ? "text-amber-600" : "text-marca");
-  const cuadro = (titulo: string, nota: string | null, cols: string[], porCol: (x: R, c: string) => boolean, modo: "eru" | "cont", total = true) => { const maxCont = Math.max(1, ...zonas.filter((z) => z !== "RESERVA").flatMap((z) => cols.map((c) => sum(r.filter((x) => zona(x) === z && porCol(x, c)))[0]))); return (
+  const cuadro = (titulo: string, nota: string | null, cols: string[], porCol: (x: R, c: string) => boolean, modo: "eru" | "cont", total = true, variacion = false) => { const maxCont = Math.max(1, ...zonas.filter((z) => z !== "RESERVA").flatMap((z) => cols.map((c) => sum(r.filter((x) => zona(x) === z && porCol(x, c)))[0]))); return (
     <section className="rounded-xl bg-tarjeta p-5">
       <h2 className="font-semibold text-marca">{titulo}</h2>{nota && <p className="text-xs text-suave">{nota}</p>}
       <div className="mt-3 overflow-x-auto"><table className="w-full min-w-[720px] text-sm">
-        <thead className="bg-grafito text-white"><tr><th className="px-2 py-2 text-left font-semibold">Zona</th>{cols.map((c) => <th key={c} className="px-2 py-2 text-right font-semibold">{c.length === 10 ? `${c.slice(8)}/${c.slice(5, 7)}` : c}</th>)}{total && <th className="px-2 py-2 text-right font-semibold">Total periodo</th>}</tr></thead>
+        <thead className="bg-grafito text-white"><tr><th className="px-2 py-2 text-left font-semibold">Zona</th>{cols.map((c) => <th key={c} className="px-2 py-2 text-right font-semibold">{c.length === 10 ? `${c.slice(8)}/${c.slice(5, 7)}` : c}</th>)}{total && <th className="px-2 py-2 text-right font-semibold">Total periodo</th>}{variacion && cols.length > 1 && <th className="px-2 py-2 text-right font-semibold">Var. {cols[cols.length - 1].replace("SEM", "S")} vs {cols[cols.length - 2].replace("SEM", "S")}</th>}</tr></thead>
         <tbody>{filasZona.map(([z, f]) => { const rz = r.filter(f); const tot = z === "ACTIVO TOTAL" || z === "TOTAL CD";
           const val = (a: R[]) => { if (modo === "cont") { const n = sum(a)[0]; return <span className={!n || tot || z === "RESERVA" ? "" : n < 50 ? "text-red-600" : "text-green-700 dark:text-green-400"}>{n ? fmtNum(n) : ""}</span>; } const v = celda(a); return <span className={colorF(v)}>{flecha(v)}</span>; };
           const abierta = sp.abrir === z;
@@ -90,7 +90,10 @@ export default async function Eru({ searchParams }: { searchParams: Promise<{ me
             {cols.map((c) => { const a = filas.filter((x) => porCol(x, c)); const n = sum(a)[0];
               const bg = modo !== "cont" || !n || tot || z === "RESERVA" || sub ? undefined : n < 50 ? "rgba(239,68,68,0.15)" : `rgba(59,130,246,${(0.45 * n) / maxCont})`;
               return <td key={c} className="px-2 py-1.5 text-right tabular-nums" style={{ background: bg }}>{val(a)}</td>; })}
-            {total && <td className="px-2 py-1.5 text-right tabular-nums">{val(filas)}</td>}</tr>;
+            {total && <td className="px-2 py-1.5 text-right tabular-nums">{val(filas)}</td>}
+            {variacion && cols.length > 1 && (() => { const a1 = celda(filas.filter((x) => porCol(x, cols[cols.length - 1]))), a0 = celda(filas.filter((x) => porCol(x, cols[cols.length - 2])));
+              if (a1 == null || a0 == null) return <td className="px-2 py-1.5 text-right text-suave">—</td>;
+              const d = (a1 - a0) * 100; return <td className={`px-2 py-1.5 text-right font-semibold tabular-nums ${d > 0 ? "text-green-600" : d < 0 ? "text-red-600" : "text-suave"}`}>{d > 0 ? "▲" : d < 0 ? "▼" : "="} {Math.abs(d).toFixed(2)} pts</td>; })()}</tr>;
           const nombre = tot || z === "RESERVA" ? z : <Link href={qs(abierta ? undefined : z)} scroll={false} className="text-marca hover:underline">{abierta ? "▾" : "▸"} {z}</Link>;
           if (est && abierta) {
             const pasillos = [...new Set(rz.map((x) => x.pasillo ?? "—"))].sort((a, b) => a.localeCompare(b, "es", { numeric: true }));
@@ -168,7 +171,7 @@ export default async function Eru({ searchParams }: { searchParams: Promise<{ me
           datos={dias.map((d) => { const o: Record<string, string | number | null> = { x: `${d.slice(8)}/${d.slice(5, 7)}` };
             for (const [z, f] of filasZona) { const v = celda(r.filter((x) => f(x) && x.dia === d)); o[z] = v == null ? null : Math.round(v * 1000) / 10; } return o; })} />
         {cuadro("Ubicaciones contadas por zona y día · mismos días del cuadro anterior", "La cantidad contada cambia mucho entre días y zonas: el ERU diario no es comparable para medir mejora. Usar semanal o total del periodo.", dias, (x, c) => x.dia === c, "cont")}
-        {cuadro("Evolutivo ERU por zona · por semana (últimas 8 semanas)", "▲ ≥95%  ► 85–95%  ▼ <85%", sems, (x, c) => x.semana === c, "eru", false)}
+        {cuadro("Evolutivo ERU por zona · por semana (últimas 8 semanas)", "▲ ≥95%  ► 85–95%  ▼ <85%", sems, (x, c) => x.semana === c, "eru", false, true)}
         {cuadro("Ubicaciones contadas por zona · por semana", null, sems, (x, c) => x.semana === c, "cont", false)}
       </>)}
     </div>
