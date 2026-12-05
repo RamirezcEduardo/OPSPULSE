@@ -9,6 +9,7 @@ const SECCIONES: { t: string; d: string; href?: string }[] = [
   { t: "Parámetros", d: "Muestra de reabasto, turnos, ventana de cruces, niveles 5S, tramos de demora y cierres trimestrales." },
   { t: "Metas", d: "Metas de ERU, auditorías y KPIs operativos por área y proceso." },
   { t: "Sitios", d: "Agregar CD06 y plantas para el crecimiento multi-sitio." },
+  { t: "Costos unitarios", href: "/configuracion/costos", d: "Ver qué SKU en uso no tienen valor unitario y registrar o corregir su costo, uno a uno o con Excel." },
   { t: "Bitácora", href: "/configuracion/bitacora", d: "Quién cargó, editó, confirmó cruces o pasó a NO CONSIDERAR, y cuándo." },
 ];
 
