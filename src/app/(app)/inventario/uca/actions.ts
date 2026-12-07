@@ -29,6 +29,11 @@ export async function ucaCerrar(corte: string | null, archivo: string, n: number
 export type Celda = { ubicacion: string; bahia: number; nivel: number; altura: string | null; unidades: number; lpns: number; skus: number; sku: string | null; descripcion: string | null };
 export async function ucaRack(pasillo: string) {
   const s = await createClient();
-  const { data } = await s.rpc("uca_rack", { p_pasillo: pasillo });
-  return (data ?? []) as Celda[];
+  // La API devuelve como máximo 1000 filas por consulta: se pagina para traer el pasillo completo
+  const todo: Celda[] = [];
+  for (let d = 0; ; d += 1000) {
+    const { data } = await s.rpc("uca_rack", { p_pasillo: pasillo }).range(d, d + 999);
+    todo.push(...((data ?? []) as Celda[])); if (!data || data.length < 1000) break;
+  }
+  return todo;
 }
