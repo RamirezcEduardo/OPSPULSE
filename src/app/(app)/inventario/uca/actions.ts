@@ -42,6 +42,5 @@ export async function marcarPasillo(pasillo: string, excluir: boolean) {
   const s = await createClient();
   const { error } = await s.rpc("uca_marcar_pasillo", { p_pasillo: pasillo, p_excluir: excluir });
   if (error) return { ok: false, mensaje: error.message.replace(/^.*?: /, "") };
-  revalidatePath("/inventario/uca");
-  return { ok: true, mensaje: "" };
+  return { ok: true, mensaje: "" }; // sin revalidar: la página se refresca una sola vez al tocar «Listo»
 }
