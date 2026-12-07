@@ -23,7 +23,8 @@ export function Planta({ pasillos, sp }: { pasillos: P[]; sp: Record<string, str
           return (
             <div key={ar} className="shrink-0 rounded-lg border-2 border-borde bg-fondo px-2.5 pt-2.5">
               <div className="mb-2 flex items-baseline justify-between gap-3"><b className="text-[15px]">{ar || "Sin área"}</b>
-                <span className="text-xs text-suave">{xs.length} pasillos · UCA {tp ? ((to / tp) * 100).toFixed(2) : "0.00"}%</span></div>
+                <span className="text-right text-xs text-suave">{xs.length} pasillos · UCA <b className="text-texto">{tp ? ((to / tp) * 100).toFixed(2) : "0.00"}%</b>
+                  <span className="block"><b className="text-orange-600">{to.toLocaleString("es-PE")}</b> ocupadas · <b className="text-green-700 dark:text-green-400">{(tp - to).toLocaleString("es-PE")}</b> libres</span></span></div>
               <div className="flex items-stretch gap-[3px]">
                 <span className="w-[7px] rounded-sm bg-[repeating-linear-gradient(45deg,#c8ccd4_0_3px,transparent_3px_6px)]" title="Pared" />
                 {xs.map((x) => { const v = pct(x), on = sp.pasillo === x.k; return (
@@ -32,6 +33,8 @@ export function Planta({ pasillos, sp }: { pasillos: P[]; sp: Record<string, str
                     <span className="h-28 w-full rounded-[3px]" style={{ background: fondo(v), opacity: 0.3 + v / 140 }} />
                     <span className="text-[10px] font-bold leading-none">{x.k.split("-")[1] ?? x.k}</span>
                     <span className="text-[9px] tabular-nums leading-none text-suave">{Math.round(v)}%</span>
+                    <span className="text-[8px] font-semibold tabular-nums leading-none text-orange-600">{x.oc}</span>
+                    <span className="text-[8px] font-semibold tabular-nums leading-none text-green-700 dark:text-green-400">{x.pos - x.oc}</span>
                   </Link>); })}
               </div>
               <div className="-mx-2.5 mt-1.5 border-t-[3px] border-amber-400 pb-1 pt-0.5 text-center text-[9px] tracking-[.12em] text-suave">CORREDOR · SALIDA</div>
@@ -45,6 +48,7 @@ export function Planta({ pasillos, sp }: { pasillos: P[]; sp: Record<string, str
         <span>Más libre<i className="mx-1.5 inline-block h-2.5 w-16 rounded-[3px] bg-gradient-to-r from-green-600/35 to-green-600" />más ocupado</span>
         <span><i className="mr-1.5 inline-block h-3.5 w-3.5 rounded-[3px] bg-[repeating-linear-gradient(45deg,#c8ccd4_0_3px,transparent_3px_6px)] align-[-2px]" />Pared</span>
         <span><i className="mr-1.5 inline-block h-1 w-3.5 bg-amber-400 align-middle" />Corredor de salida</span>
+        <span>Bajo cada pasillo: % UCA · <b className="text-orange-600">ocupadas</b> · <b className="text-green-700 dark:text-green-400">libres</b></span>
       </div>
     </section>
   );
