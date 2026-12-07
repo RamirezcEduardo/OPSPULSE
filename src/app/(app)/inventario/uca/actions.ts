@@ -37,3 +37,11 @@ export async function ucaRack(pasillo: string) {
   }
   return todo;
 }
+
+export async function marcarPasillo(pasillo: string, excluir: boolean) {
+  const s = await createClient();
+  const { error } = await s.rpc("uca_marcar_pasillo", { p_pasillo: pasillo, p_excluir: excluir });
+  if (error) return { ok: false, mensaje: error.message.replace(/^.*?: /, "") };
+  revalidatePath("/inventario/uca");
+  return { ok: true, mensaje: "" };
+}

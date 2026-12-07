@@ -6,10 +6,11 @@ import { Lineas } from "@/components/Lineas";
 import { CargarUca } from "./Cargar";
 import { Rack } from "./Rack";
 import { Planta } from "./Planta";
+import { NoUtilizados } from "./NoUtilizados";
 
 export const dynamic = "force-dynamic";
 type F = { k: string; a?: string; pos: number; oc: number; u?: number; pas?: number; p12?: number; o12?: number; p18?: number; o18?: number };
-type D = { corte: string | null; posiciones: number; kpi: { pos: number; oc: number; u: number }; areas: F[] | null; pasillos: F[] | null; alturas: F[] | null; niveles: F[] | null; bahias: F[] | null;
+type D = { corte: string | null; excluidos: { k: string; a: string }[] | null; posiciones: number; kpi: { pos: number; oc: number; u: number }; areas: F[] | null; pasillos: F[] | null; alturas: F[] | null; niveles: F[] | null; bahias: F[] | null;
   historial: { corte: string; pos: number; oc: number }[] | null; opciones: { areas: string[] | null; niveles: number[] | null; pasillos: string[] | null; bahias: number[] | null } };
 const pct = (oc: number, pos: number) => (pos ? (oc / pos) * 100 : 0);
 const color = (p: number) => (p >= 85 ? "bg-red-600" : p >= 70 ? "bg-amber-500" : "bg-green-600");
@@ -53,6 +54,7 @@ export default async function Uca({ searchParams }: { searchParams: Promise<{ ar
             enlace={(b) => `?${new URLSearchParams({ ...Object.fromEntries(Object.entries(sp).filter(([kk, v]) => kk !== "bahia" && v) as [string, string][]), bahia: String(Number(b.replace("Bahía ", ""))) })}`} />}
         </div>
         <Planta pasillos={plano} sp={sp} />
+        {puede && <section className="-mt-3 rounded-xl bg-tarjeta px-5 pb-4"><NoUtilizados activos={todos.map((x) => ({ k: x.k, a: x.a }))} excluidos={(d.excluidos ?? []) as { k: string; a: string }[]} /></section>}
         <div id="rack" className="scroll-mt-4"><Rack key={sp.pasillo ?? ""} inicial={sp.pasillo} pasillos={todos} /></div>
         {(d.historial?.length ?? 0) > 1 && <Lineas titulo="Evolución de la UCA (%) por corte" min={0} series={["UCA"]} datos={(d.historial ?? []).map((h) => ({ x: `${h.corte.slice(8)}/${h.corte.slice(5, 7)}`, UCA: Math.round(pct(h.oc, h.pos) * 10) / 10 }))} />}
         {(() => {
