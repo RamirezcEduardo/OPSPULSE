@@ -56,6 +56,7 @@ export const GRUPOS: { titulo: string; items: Item[] }[] = [
     { href: "/beta/devoluciones", label: "Devoluciones y canjes", beta: true },
   ] },
   { titulo: "Control y finanzas", items: [
+    { href: "/beta/lectura-ia", label: "Carga inteligente (IA)", beta: true },
     { href: "/beta/facturacion", label: "Facturación 3PL", beta: true },
     { href: "/cargas", label: "Cargas y correcciones" },
   ] },

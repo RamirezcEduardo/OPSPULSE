@@ -115,6 +115,22 @@ export const BETAS: Record<string, Beta> = {
       ["DV-3321", "MFA 121", "Error de despacho", 48, 5, "Crítico"], ["DV-3330", "MFA 087", "Producto dañado", 12, 2, "En curso"], ["DV-3334", "MFA 120", "Canje", 6, 1, "Atendido"]] },
     datos: ["Guías de devolución", "Movimientos a ubicaciones RCANJES / RMERMA / DROP-DEVOLUCIÓN (ya en la bolsa)"],
     beneficios: ["Recuperar más valor", "Detectar errores de despacho por origen", "Bajar las ubicaciones «sin área» del ERU"] },
+  "lectura-ia": {
+    titulo: "Carga inteligente de documentos (IA)", etapa: "Control y finanzas",
+    problema: "Sube la guía, factura o packing list en PDF o foto y la app extrae los datos sola: el asistente logístico valida firma y sello, revisa y confirma. Cero digitación.",
+    kpis: [{ t: "Documentos leídos (mes)", v: "1,284", s: "guías, facturas, packing lists", e: "ok" }, { t: "Campos sin corregir", v: "97.60%", s: "extraídos y confirmados tal cual", e: "ok" },
+      { t: "Tiempo por documento", v: "40 s", s: "antes ~6 min digitando", e: "ok" }, { t: "Horas ahorradas (mes)", v: "120 h", s: "≈ 1 digitador", e: "ok" }, { t: "Pendientes de validar", v: "14", s: "esperan al asistente", e: "alerta" }],
+    barras: { titulo: "Documentos por tipo (mes)", datos: [["Guía de remisión", 712], ["Factura", 388], ["Packing list", 96], ["Guía de devolución", 58], ["BL / DAM", 30]] },
+    tabla: { titulo: "Ejemplo · guía de remisión EG07-004581 leída del PDF", cols: ["Campo", "Valor extraído", "Cruce con OpsPulse", "Estado"], estadoCol: 3, filas: [
+      ["Emisor / RUC", "Proveedor A · 20XXXXXXXXX", "Proveedor del maestro", "Atendido"], ["Fecha de traslado", "05/12/2026", "—", "Atendido"],
+      ["OC relacionada", "4500152", "OC abierta en Compras", "Atendido"], ["Ítem 1 · 829980 · H&S SH 3ACT 375ML", "240 und · lote L2398", "ASN: 240 und", "Atendido"],
+      ["Ítem 2 · 143662 · SENSIBIO H2O 250ML", "118 und", "ASN: 120 und (−2)", "En curso"], ["Firma y sello del transportista", "Detectados en la página 1", "Validar visualmente", "En curso"]] },
+    traza: { titulo: "Flujo de un documento", pasos: [
+      { t: "Se sube el PDF o foto", f: "08:12", d: "Recepción · celular o correo", ok: true }, { t: "Lectura con IA", f: "08:12", d: "Cabecera e ítems en segundos", ok: true },
+      { t: "Cruce automático", f: "08:12", d: "Maestro, OC y ASN · 1 diferencia", ok: true }, { t: "Validación del asistente", f: "—", d: "Firma, sello y campos en amarillo", ok: null },
+      { t: "Confirmado y guardado", f: "—", d: "Recepción + documento original enlazado", ok: null }] },
+    datos: ["Documentos en PDF, foto o XML electrónico SUNAT (guía, factura)", "Maestro de productos y proveedores", "OC y ASN para el cruce"],
+    beneficios: ["Cero digitación: solo revisar y confirmar", "Diferencias detectadas antes de cargar", "Documento original siempre a un clic (trazabilidad)", "El XML de SUNAT se lee exacto y sin costo"] },
   facturacion: {
     titulo: "Facturación 3PL", etapa: "Control y finanzas",
     problema: "Calcular lo que se cobra a cada cliente por almacenaje, movimientos y servicios, con su respaldo.",
