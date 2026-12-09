@@ -24,7 +24,7 @@ export default async function Permisos({ searchParams }: { searchParams: Promise
         <h1 className="text-2xl font-extrabold">Permisos por vista</h1>
         <p className="mt-1 text-sm text-suave">
           <b>Sin acceso</b>: no ve el módulo · <b>Ver</b>: solo dashboards · <b>Registrar</b>: además usa los formularios (auditar, validar, buscar) ·
-          <b> Editar / cargar</b>: además sube archivos. La regla del <b>usuario</b> manda sobre la del <b>rol</b>. Por defecto: admin = Editar, resto = Ver.
+          <b> Editar / cargar</b>: además sube archivos. La regla del <b>usuario</b> manda sobre la del <b>rol</b>. Por defecto: admin = Editar, resto = Ver; los módulos <b>BETA</b> están ocultos hasta que los habilites.
         </p>
       </header>
       <section className="rounded-xl bg-tarjeta p-5">

@@ -8,18 +8,12 @@ import { ChevronDown, ChevronRight, LogOut, Menu, Moon, Settings, Sun, X } from 
 import { createClient } from "@/lib/supabase/client";
 import { GRUPOS } from "@/lib/modulos";
 
-const [INVENTARIO, OPERACIONES, BUSQUEDA] = GRUPOS.map((g) => g.items);
-const OTROS = [
-  { href: "/cargas", label: "Cargas" },
-];
-
 export function Sidebar({ nombre, rol, esAdmin, ocultos = [] }: { nombre: string; rol: string; esAdmin: boolean; ocultos?: string[] }) {
   const path = usePathname();
   // Grupos cerrados por defecto; solo se abre el que contiene la página actual.
   const contiene = (lista: { href: string }[]) => lista.some((i) => path === i.href || path.startsWith(i.href + "/"));
-  const [abierto, setAbierto] = useState(() => contiene(INVENTARIO));
-  const [abiertoOps, setAbiertoOps] = useState(() => contiene(OPERACIONES));
-  const [abiertoBus, setAbiertoBus] = useState(() => contiene(BUSQUEDA));
+  const [abiertos, setAbiertos] = useState<Set<string>>(() => new Set(GRUPOS.filter((g) => contiene(g.items)).map((g) => g.titulo)));
+  const alternar = (t: string) => setAbiertos((s) => { const n = new Set(s); if (n.has(t)) n.delete(t); else n.add(t); return n; });
   const [movil, setMovil] = useState(false);
   const activo = (h: string) => path === h || path.startsWith(h + "/");
   const enlace = (h: string, sub = false) =>
@@ -46,44 +40,22 @@ export function Sidebar({ nombre, rol, esAdmin, ocultos = [] }: { nombre: string
         </button>
       </div>
       <nav aria-label="Menú principal" className={`${movil ? "flex" : "hidden"} md:flex flex-col gap-1 px-3 pb-4 md:min-h-0 md:flex-1 md:overflow-y-auto`}>
-        <button onClick={() => setAbierto(!abierto)} aria-expanded={abierto}
-          className="flex items-center justify-between rounded-lg bg-white/10 px-3 py-3 text-sm font-semibold">
-          Control de inventario {abierto ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-        </button>
-        {abierto && (
-          <div className="ml-3 flex flex-col gap-0.5 border-l border-white/20 pl-3">
-            {INVENTARIO.filter((i) => !ocultos.includes(i.href)).map((i) => (
-              <Link key={i.href} href={i.href} className={enlace(i.href, true)} onClick={() => setMovil(false)}>{i.label}</Link>
-            ))}
-          </div>
-        )}
-        <button onClick={() => setAbiertoOps(!abiertoOps)} aria-expanded={abiertoOps}
-          className="mt-2 flex items-center justify-between rounded-lg bg-white/10 px-3 py-3 text-sm font-semibold">
-          Seguimiento de operaciones {abiertoOps ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-        </button>
-        {abiertoOps && (
-          <div className="ml-3 flex flex-col gap-0.5 border-l border-white/20 pl-3">
-            {OPERACIONES.filter((i) => !ocultos.includes(i.href)).map((i) => (
-              <Link key={i.href} href={i.href} className={enlace(i.href, true)} onClick={() => setMovil(false)}>{i.label}</Link>
-            ))}
-          </div>
-        )}
-        <button onClick={() => setAbiertoBus(!abiertoBus)} aria-expanded={abiertoBus}
-          className="mt-2 flex items-center justify-between gap-2 rounded-lg bg-white/10 px-3 py-3 text-left text-sm font-semibold">
-          Control de búsqueda de incidencias {abiertoBus ? <ChevronDown size={16} className="shrink-0" /> : <ChevronRight size={16} className="shrink-0" />}
-        </button>
-        {abiertoBus && (
-          <div className="ml-3 flex flex-col gap-0.5 border-l border-white/20 pl-3">
-            {BUSQUEDA.filter((i) => !ocultos.includes(i.href)).map((i) => (
-              <Link key={i.href} href={i.href} className={enlace(i.href, true)} onClick={() => setMovil(false)}>{i.label}</Link>
-            ))}
-          </div>
-        )}
-        <div className="mt-2 flex flex-col gap-0.5">
-          {OTROS.filter((i) => !ocultos.includes(i.href)).map((i) => (
-            <Link key={i.href} href={i.href} className={enlace(i.href)} onClick={() => setMovil(false)}>{i.label}</Link>
-          ))}
-        </div>
+        {GRUPOS.map((g, gi) => { const items = g.items.filter((i) => !ocultos.includes(i.href)); if (!items.length) return null; const ab = abiertos.has(g.titulo); return (
+          <div key={g.titulo} className={gi ? "mt-1.5" : ""}>
+            <button onClick={() => alternar(g.titulo)} aria-expanded={ab}
+              className="flex w-full items-center justify-between gap-2 rounded-lg bg-white/10 px-3 py-2.5 text-left text-sm font-semibold">
+              {g.titulo} {ab ? <ChevronDown size={16} className="shrink-0" /> : <ChevronRight size={16} className="shrink-0" />}
+            </button>
+            {ab && (
+              <div className="ml-3 mt-0.5 flex flex-col gap-0.5 border-l border-white/20 pl-3">
+                {items.map((i) => (
+                  <Link key={i.href} href={i.href} className={`${enlace(i.href, true)} flex items-center justify-between gap-2`} onClick={() => setMovil(false)}>
+                    <span>{i.label}</span>
+                    {i.beta && <span className="rounded bg-sky-500/80 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white">Beta</span>}
+                    {i.cliente && <span className="rounded bg-white/20 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white">Cliente</span>}
+                  </Link>))}
+              </div>)}
+          </div>); })}
       </nav>
         <div className={`${movil ? "block" : "hidden"} md:block mx-3 mb-3 mt-1 shrink-0 rounded-xl bg-white/5 p-3 text-sm`}>
           <div className="flex items-center gap-3 px-1 pb-3">

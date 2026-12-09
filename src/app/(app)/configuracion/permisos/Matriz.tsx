@@ -11,12 +11,12 @@ export function Matriz({ grupos, columnas, reglas, conHeredar = false }: { grupo
   const [valores, setValores] = useState(() => new Map(reglas.map((r) => [`${r.sujeto}|${r.modulo}`, r.nivel])));
   const [pend, start] = useTransition();
   const [msg, setMsg] = useState<string | null>(null);
-  const defecto = (c: Col) => (c.tipo === "rol" && c.id === "admin" ? "editar" : "ver");
+  const defecto = (c: Col, modulo = "") => (c.tipo === "rol" && c.id === "admin" ? "editar" : modulo.startsWith("/beta/") ? "ninguno" : "ver");
   function cambiar(c: Col, modulo: string, v: string) {
     setMsg(null);
-    setValores((m) => { const n = new Map(m); if (v === "heredar" || (!conHeredar && v === defecto(c))) n.delete(`${c.id}|${modulo}`); else n.set(`${c.id}|${modulo}`, v); return n; });
+    setValores((m) => { const n = new Map(m); if (v === "heredar" || (!conHeredar && v === defecto(c, modulo))) n.delete(`${c.id}|${modulo}`); else n.set(`${c.id}|${modulo}`, v); return n; });
     start(async () => {
-      try { await guardarPermiso(c.tipo, c.id, modulo, (v === defecto(c) && !conHeredar ? "heredar" : v) as Nivel | "heredar"); setMsg("Guardado ✓"); }
+      try { await guardarPermiso(c.tipo, c.id, modulo, (v === defecto(c, modulo) && !conHeredar ? "heredar" : v) as Nivel | "heredar"); setMsg("Guardado ✓"); }
       catch (e) { setMsg(e instanceof Error ? e.message : "Error"); }
     });
   }
@@ -30,9 +30,9 @@ export function Matriz({ grupos, columnas, reglas, conHeredar = false }: { grupo
           <tr><td colSpan={columnas.length + 1} className="bg-fondo px-2 py-1.5 text-xs font-bold uppercase text-suave">{g.titulo}</td></tr>
           {g.items.map((m) => (
             <tr key={m.href} className="border-b border-borde">
-              <td className="px-2 py-1.5">{m.label}</td>
+              <td className="px-2 py-1.5">{m.label}{m.href.startsWith("/beta/") && <span className="ml-1.5 rounded bg-sky-600 px-1 py-0.5 text-[9px] font-bold text-white">BETA</span>}</td>
               {columnas.map((c) => {
-                const v = valores.get(`${c.id}|${m.href}`) ?? (conHeredar ? "heredar" : defecto(c));
+                const v = valores.get(`${c.id}|${m.href}`) ?? (conHeredar ? "heredar" : defecto(c, m.href));
                 return (
                   <td key={c.id} className="px-2 py-1.5">
                     <select aria-label={`${m.label} · ${c.titulo}`} value={v} onChange={(e) => cambiar(c, m.href, e.target.value)}

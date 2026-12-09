@@ -1,0 +1,128 @@
+/** Maquetas DEMO de los módulos en desarrollo: datos ficticios para mostrar a clientes y armar propuestas. */
+export type Kpi = { t: string; v: string; s?: string; e?: "ok" | "alerta" | "mal" };
+export type Beta = {
+  titulo: string; etapa: string; problema: string; kpis: Kpi[];
+  barras?: { titulo: string; datos: [string, number][]; pct?: boolean; soles?: boolean };
+  linea?: { titulo: string; series: string[]; datos: Record<string, string | number>[] };
+  tabla?: { titulo: string; cols: string[]; filas: (string | number)[][]; estadoCol?: number };
+  traza?: { titulo: string; pasos: { t: string; f: string; d: string; ok: boolean | null }[] };
+  datos: string[]; beneficios: string[];
+};
+const sem = ["S43", "S44", "S45", "S46", "S47", "S48"];
+
+export const BETAS: Record<string, Beta> = {
+  torre: {
+    titulo: "Torre de control", etapa: "Torre de control",
+    problema: "Una sola pantalla con la salud de toda la cadena: lo que está en riesgo hoy y quién debe actuar.",
+    kpis: [{ t: "OTIF semana", v: "94.20%", s: "meta 97%", e: "alerta" }, { t: "ERU", v: "95.75%", s: "meta 95%", e: "ok" }, { t: "Bolsa vs tolerancia", v: "70.30%", s: "S/ 7,978 de margen", e: "alerta" },
+      { t: "Embarques en tránsito", v: "6", s: "2 con ETA atrasada", e: "alerta" }, { t: "UCA", v: "82.38%", s: "DA", e: "ok" }, { t: "Pedidos en riesgo hoy", v: "37", s: "cierre picking 21:40", e: "mal" }],
+    linea: { titulo: "Indicadores clave por semana (%)", series: ["OTIF", "ERU", "Fill rate proveedor"], datos: sem.map((x, i) => ({ x, OTIF: [92.1, 93.4, 95.0, 94.8, 93.9, 94.2][i], ERU: [96.1, 93.6, 93.0, 94.5, 94.4, 95.8][i], "Fill rate proveedor": [88, 90, 91.5, 89.7, 92.3, 93.1][i] })) },
+    tabla: { titulo: "Alertas activas", cols: ["Alerta", "Área", "Responsable", "Desde", "Estado"], estadoCol: 4, filas: [
+      ["Contenedor MSCU4471220: 2 días libres restantes", "Comercio exterior", "Agente de aduana", "05/12", "Crítico"],
+      ["Knapp manual: ERU 51.55% en S49", "Inventario", "Sup. Knapp", "02/12", "Crítico"],
+      ["OC 4500123 con 9 días de atraso", "Compras", "Comprador", "29/11", "En curso"],
+      ["Ruta Norte: 3 locales sin POD", "Distribución", "Transportista", "08/12", "En curso"],
+      ["Lote L2401 vence en 25 días (1,240 und)", "Almacén", "Control inventario", "07/12", "Atendido"]] },
+    datos: ["Los indicadores que ya calcula OpsPulse (ERU, bolsa, UCA, picking)", "Embarques, OC y despachos de los módulos nuevos", "Metas por indicador"],
+    beneficios: ["Decisiones del día en un minuto", "Alertas por correo/WhatsApp al responsable", "Mismo tablero para el cliente y para la operación"] },
+  planificacion: {
+    titulo: "Demanda y S&OP", etapa: "Planificación",
+    problema: "Pronosticar la demanda por SKU y canal y cruzarla con la capacidad de almacén, personal y transporte.",
+    kpis: [{ t: "Precisión del pronóstico", v: "86.40%", s: "MAPE 13.6%", e: "ok" }, { t: "SKU en quiebre proyectado", v: "48", s: "próximas 4 semanas", e: "alerta" }, { t: "Cobertura promedio", v: "21 días", s: "meta 15–30", e: "ok" },
+      { t: "Sobrestock", v: "S/ 312,400", s: "> 90 días de cobertura", e: "mal" }],
+    linea: { titulo: "Demanda real vs pronóstico (unidades, miles)", series: ["Real", "Pronóstico"], datos: sem.map((x, i) => ({ x, Real: [412, 398, 455, 470, 520, 498][i], Pronóstico: [405, 410, 440, 480, 505, 510][i] })) },
+    tabla: { titulo: "SKU con riesgo de quiebre", cols: ["SKU", "Descripción", "Stock", "Venta/día", "Cobertura", "Estado"], estadoCol: 5, filas: [
+      ["829980", "H&S SH 3ACT FCOX375ML", 1240, 210, "5.9 días", "Crítico"], ["143662", "SENSIBIO H2O 250ML", 880, 95, "9.3 días", "En curso"], ["101070", "BEPANTHEN CR TBOX30G", 3100, 120, "25.8 días", "Atendido"]] },
+    datos: ["Ventas o despachos históricos por SKU (24 meses ideal)", "Stock actual y en tránsito", "Calendario de promociones"],
+    beneficios: ["Menos quiebres y menos sobrestock", "Plan de personal y espacio por semana", "Base para el sugerido de compra"] },
+  compras: {
+    titulo: "Órdenes y proveedores", etapa: "Compras",
+    problema: "Seguir cada orden de compra hasta que entra al almacén y medir a los proveedores con datos reales de recepción.",
+    kpis: [{ t: "OC abiertas", v: "64", s: "S/ 1.8 M", e: "ok" }, { t: "OC atrasadas", v: "9", s: "14% del total", e: "alerta" }, { t: "Fill rate proveedores", v: "93.10%", s: "unidades recibidas / pedidas", e: "alerta" },
+      { t: "Lead time promedio", v: "12.4 días", s: "nacional 6 · import. 48", e: "ok" }],
+    barras: { titulo: "Fill rate por proveedor (%)", pct: true, datos: [["Proveedor A", 99.2], ["Proveedor B", 96.5], ["Proveedor C", 91.8], ["Proveedor D", 84.3], ["Proveedor E", 72.0]] },
+    tabla: { titulo: "Órdenes de compra", cols: ["OC", "Proveedor", "Emitida", "Prometida", "Avance", "Estado"], estadoCol: 5, filas: [
+      ["4500123", "Proveedor D", "10/11", "30/11", "0%", "Crítico"], ["4500131", "Proveedor A", "18/11", "09/12", "100%", "Atendido"], ["4500140", "Proveedor C (import.)", "02/10", "20/12", "En tránsito", "En curso"], ["4500152", "Proveedor B", "01/12", "12/12", "60%", "En curso"]] },
+    traza: { titulo: "Trazabilidad OC 4500140", pasos: [
+      { t: "Requerimiento aprobado", f: "28/09", d: "Planificación · 12,000 und", ok: true }, { t: "OC emitida", f: "02/10", d: "Proveedor C · FOB Shanghái", ok: true },
+      { t: "Embarque", f: "25/10", d: "BL COSU6643921", ok: true }, { t: "Arribo Callao", f: "06/12", d: "Canal naranja", ok: true }, { t: "Recepción en CD", f: "—", d: "Cita de muelle 12/12", ok: null }] },
+    datos: ["Órdenes de compra (ERP o Excel)", "Maestro de proveedores", "Recepciones (ya cargadas: ASN)"],
+    beneficios: ["Ver qué llega y cuándo", "Ranking de proveedores para negociar", "Menos urgencias y fletes aéreos"] },
+  comex: {
+    titulo: "Embarques y aduanas", etapa: "Comercio exterior",
+    problema: "Seguir cada importación desde la fábrica hasta el almacén: documentos, aduanas, días libres y costos.",
+    kpis: [{ t: "Embarques activos", v: "6", s: "4 marítimos · 2 aéreos", e: "ok" }, { t: "ETA atrasada", v: "2", s: "> 3 días vs plan", e: "alerta" }, { t: "Canal rojo (mes)", v: "1 de 9", s: "11%", e: "ok" },
+      { t: "Sobrestadía en riesgo", v: "US$ 1,450", s: "2 contenedores", e: "mal" }, { t: "Tiempo puerto → CD", v: "4.8 días", s: "meta 4", e: "alerta" }],
+    barras: { titulo: "Días promedio por etapa", datos: [["Producción", 21], ["Tránsito marítimo", 32], ["Aduana / levante", 3.2], ["Retiro y transporte", 1.6]] },
+    tabla: { titulo: "Embarques", cols: ["Embarque", "Proveedor", "Incoterm", "Modo", "ETA Callao", "Canal", "Estado"], estadoCol: 6, filas: [
+      ["IMP-2026-041", "Proveedor C (China)", "FOB", "Marítimo 40HC", "06/12", "Naranja", "En curso"], ["IMP-2026-042", "Proveedor F (México)", "CIF", "Marítimo 20", "15/12", "—", "En curso"],
+      ["IMP-2026-043", "Proveedor G (EE.UU.)", "EXW", "Aéreo", "09/12", "Verde", "Atendido"], ["IMP-2026-039", "Proveedor C (China)", "FOB", "Marítimo 40HC", "28/11", "Rojo", "Crítico"]] },
+    traza: { titulo: "Trazabilidad IMP-2026-041", pasos: [
+      { t: "Proforma y OC", f: "02/10", d: "OC 4500140 · US$ 48,200", ok: true }, { t: "Booking y salida (ETD)", f: "25/10", d: "Shanghái · BL COSU6643921", ok: true },
+      { t: "Arribo (ETA)", f: "06/12", d: "Callao · 2 días de atraso", ok: true }, { t: "DAM numerada", f: "07/12", d: "Canal naranja · revisión documentaria", ok: true },
+      { t: "Levante", f: "—", d: "Pendiente · 2 días libres restantes", ok: null }, { t: "Ingreso a CD", f: "—", d: "Cita de muelle por programar", ok: null }] },
+    datos: ["Embarques: proveedor, incoterm, BL/AWB, ETD/ETA", "Documentos: factura, packing list, certificado de origen", "DAM, canal y fecha de levante (agente de aduana)", "Días libres del contenedor (naviera)"],
+    beneficios: ["Evitar sobrestadías y almacenajes", "Saber qué llega y cuándo para planificar recepción", "Expediente digital por embarque"] },
+  "landed-cost": {
+    titulo: "Costeo de importación (landed cost)", etapa: "Comercio exterior",
+    problema: "Calcular el costo real puesto en almacén de cada SKU importado: no solo el precio FOB.",
+    kpis: [{ t: "Factor de importación", v: "1.38", s: "costo final / FOB", e: "ok" }, { t: "Costo extra vs FOB", v: "+38%", s: "flete, seguro, tributos, gastos", e: "alerta" }, { t: "Tipo de cambio", v: "S/ 3.74", s: "del día de la DAM", e: "ok" }],
+    barras: { titulo: "Composición del costo · IMP-2026-041 (US$)", datos: [["FOB", 48200], ["Flete", 3900], ["Seguro", 310], ["Ad valorem", 2833], ["Agente y gastos", 1250], ["Almacén portuario", 640], ["Transporte a CD", 420]] },
+    tabla: { titulo: "Costo unitario por SKU", cols: ["SKU", "Descripción", "FOB unit. US$", "Landed unit. US$", "Landed unit. S/", "Factor"], filas: [
+      ["IMP-A01", "Producto importado A", 2.10, 2.91, 10.88, 1.39], ["IMP-A02", "Producto importado B", 4.75, 6.50, 24.31, 1.37], ["IMP-A03", "Producto importado C", 0.85, 1.19, 4.45, 1.40]] },
+    datos: ["Factura comercial por SKU", "Flete, seguro y gastos (agente, puerto, transporte)", "Tributos de la DAM", "Tipo de cambio"],
+    beneficios: ["Margen real por producto", "Costo correcto para valorizar bolsa, merma y VAS", "Comparar proveedores y orígenes"] },
+  fefo: {
+    titulo: "Vencimientos y lotes", etapa: "Almacén e inventario",
+    problema: "Ver qué se vence, dónde está y si se está despachando primero lo que vence antes (FEFO).",
+    kpis: [{ t: "Vence en 30 días", v: "S/ 48,300", s: "1,240 und · 31 SKU", e: "mal" }, { t: "Vence en 31–90 días", v: "S/ 126,900", s: "88 SKU", e: "alerta" }, { t: "Cumplimiento FEFO", v: "96.80%", s: "picking del lote correcto", e: "ok" },
+      { t: "Lotes en cuarentena", v: "4", s: "calidad / recall", e: "alerta" }],
+    barras: { titulo: "Valor por vencer por tramo (S/)", soles: true, datos: [["0–30 días", 48300], ["31–60 días", 71200], ["61–90 días", 55700], ["91–180 días", 210400]] },
+    tabla: { titulo: "Lotes próximos a vencer", cols: ["SKU", "Lote", "Vence", "Ubicación", "Und", "Estado"], estadoCol: 5, filas: [
+      ["143662", "L2401", "02/01/2027", "DA-03-12-40-01", 1240, "Crítico"], ["829980", "L2398", "20/01/2027", "EA-05-35-40-01", 425, "En curso"], ["101070", "L2412", "15/02/2027", "EST1-15-07-20-01", 810, "Atendido"]] },
+    datos: ["Stock por lote y fecha de vencimiento (WMS)", "Picking con lote (ya llega en el export de reabasto)"],
+    beneficios: ["Menos merma por vencimiento", "Recall en minutos: dónde está y a quién se envió el lote", "Cumplimiento BPA/BPD"] },
+  personal: {
+    titulo: "Personal y asistencia", etapa: "Operación interna",
+    problema: "Asistencia, turnos y productividad por persona en un solo lugar (marcaciones de la tablet + picking, reabasto, VAS).",
+    kpis: [{ t: "Asistencia hoy", v: "92.40%", s: "146 de 158", e: "ok" }, { t: "Tardanzas", v: "11", s: "turno mañana", e: "alerta" }, { t: "Horas extra (semana)", v: "184 h", s: "+12% vs semana pasada", e: "alerta" },
+      { t: "Líneas por hora (picking)", v: "118", s: "meta 120", e: "alerta" }],
+    barras: { titulo: "Asistencia por área (%)", pct: true, datos: [["Picking", 94.1], ["Reabasto", 91.0], ["Recepción", 96.5], ["Despacho", 88.7], ["Inventario", 100]] },
+    tabla: { titulo: "Ficha por colaborador (semana)", cols: ["Colaborador", "Área", "Días", "Tardanzas", "Productividad", "Errores", "Estado"], estadoCol: 6, filas: [
+      ["Colaborador 1", "Picking", "6/6", 0, "132 lín/h", 1, "Atendido"], ["Colaborador 2", "Reabasto", "5/6", 2, "41 reab/turno", 4, "En curso"], ["Colaborador 3", "Picking", "4/6", 1, "96 lín/h", 7, "Crítico"]] },
+    datos: ["Marcaciones de asistencia (Apps Script de la tablet)", "Turnos y horarios", "Productividad y errores (ya en OpsPulse)"],
+    beneficios: ["Dimensionar personal por turno", "Reconocer o capacitar con datos", "Horas extra controladas"] },
+  otif: {
+    titulo: "OTIF y transporte", etapa: "Distribución",
+    problema: "Medir si cada pedido llegó completo y a tiempo, y controlar transportistas, rutas y prueba de entrega.",
+    kpis: [{ t: "OTIF", v: "94.20%", s: "meta 97%", e: "alerta" }, { t: "A tiempo", v: "97.10%", s: "On time", e: "ok" }, { t: "Completo", v: "96.90%", s: "In full", e: "ok" },
+      { t: "Sin prueba de entrega", v: "23", s: "guías sin POD", e: "alerta" }, { t: "Costo por bulto", v: "S/ 3.42", s: "-4% vs mes pasado", e: "ok" }],
+    barras: { titulo: "OTIF por ruta (%)", pct: true, datos: [["Lima Centro", 98.2], ["Lima Sur", 96.4], ["Lima Norte", 92.1], ["Provincia Norte", 89.5], ["Provincia Sur", 87.8]] },
+    tabla: { titulo: "Viajes del día", cols: ["Viaje", "Transportista", "Ruta", "Locales", "Salida", "Entregados", "Estado"], estadoCol: 6, filas: [
+      ["V-1204", "Transportes A", "Lima Norte", 12, "06:40", "9/12", "En curso"], ["V-1205", "Transportes B", "Lima Sur", 9, "06:55", "9/9", "Atendido"], ["V-1206", "Transportes A", "Provincia Norte", 4, "21:30 (ayer)", "1/4", "Crítico"]] },
+    traza: { titulo: "Trazabilidad pedido P150144383588", pasos: [
+      { t: "Pedido recibido", f: "28/11 08:10", d: "Local MFA 120 · 42 líneas", ok: true }, { t: "Picking completo", f: "28/11 15:04", d: "3 bansas · Cluster 01", ok: true },
+      { t: "Carga en camión", f: "28/11 19:30", d: "Viaje V-1180", ok: true }, { t: "Entrega", f: "29/11 07:52", d: "POD con foto y firma", ok: true }, { t: "Conformidad", f: "29/11", d: "41/42 líneas (1 shortpick)", ok: false }] },
+    datos: ["Pedidos y fecha comprometida", "Despachos por viaje (ya: data picking)", "Entregas / POD del transportista"],
+    beneficios: ["OTIF real por cliente y ruta", "Pagar fletes con evidencia", "Detectar dónde se pierde el pedido"] },
+  devoluciones: {
+    titulo: "Devoluciones y canjes", etapa: "Logística inversa",
+    problema: "Controlar lo que regresa: motivo, tiempo para reubicar o mermar, y valor recuperado.",
+    kpis: [{ t: "Devoluciones (mes)", v: "S/ 86,400", s: "1,310 líneas", e: "alerta" }, { t: "Recuperado a stock", v: "71.00%", s: "del valor devuelto", e: "ok" }, { t: "A merma", v: "S/ 18,200", s: "21%", e: "mal" },
+      { t: "Días para reubicar", v: "3.6", s: "meta 2", e: "alerta" }],
+    barras: { titulo: "Devoluciones por motivo (S/)", soles: true, datos: [["Producto dañado", 31200], ["Error de despacho", 22800], ["Vencido / por vencer", 14100], ["Rechazo cliente", 11300], ["Canje", 7000]] },
+    tabla: { titulo: "Devoluciones pendientes de cierre", cols: ["Guía", "Local", "Motivo", "Und", "Días", "Estado"], estadoCol: 5, filas: [
+      ["DV-3321", "MFA 121", "Error de despacho", 48, 5, "Crítico"], ["DV-3330", "MFA 087", "Producto dañado", 12, 2, "En curso"], ["DV-3334", "MFA 120", "Canje", 6, 1, "Atendido"]] },
+    datos: ["Guías de devolución", "Movimientos a ubicaciones RCANJES / RMERMA / DROP-DEVOLUCIÓN (ya en la bolsa)"],
+    beneficios: ["Recuperar más valor", "Detectar errores de despacho por origen", "Bajar las ubicaciones «sin área» del ERU"] },
+  facturacion: {
+    titulo: "Facturación 3PL", etapa: "Control y finanzas",
+    problema: "Calcular lo que se cobra a cada cliente por almacenaje, movimientos y servicios, con su respaldo.",
+    kpis: [{ t: "A facturar (mes)", v: "S/ 412,800", s: "CD11", e: "ok" }, { t: "Almacenaje", v: "S/ 238,000", s: "posiciones ocupadas × tarifa", e: "ok" }, { t: "Movimientos", v: "S/ 129,400", s: "líneas, bultos, recepciones", e: "ok" },
+      { t: "Servicios VAS", v: "S/ 45,400", s: "etiquetado, kits", e: "ok" }],
+    barras: { titulo: "Facturación por concepto (S/)", soles: true, datos: [["Almacenaje", 238000], ["Picking (líneas)", 71200], ["Recepción", 33600], ["Despacho", 24600], ["VAS", 45400]] },
+    tabla: { titulo: "Detalle por concepto", cols: ["Concepto", "Unidad", "Cantidad", "Tarifa", "Importe"], filas: [
+      ["Almacenaje paleta", "posición/día", "8,885 × 30", "S/ 0.89", "S/ 238,000"], ["Picking", "línea", "1,780,000", "S/ 0.04", "S/ 71,200"], ["Recepción", "paleta", "4,200", "S/ 8.00", "S/ 33,600"]] },
+    datos: ["Tarifario por cliente", "Ocupación (UCA), líneas de picking, recepciones y despachos (ya en OpsPulse)"],
+    beneficios: ["Facturar con evidencia", "Rentabilidad por cliente", "Cero servicios sin cobrar"] },
+};
