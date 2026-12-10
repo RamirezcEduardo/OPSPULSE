@@ -20,10 +20,12 @@ export async function consultarRuc(ruc: string): Promise<{ ok: boolean; mensaje:
   const token = process.env.SUNAT_API_TOKEN;
   if (!token) return { ok: false, mensaje: "La consulta automática a SUNAT aún no está configurada: escribe la razón social y guarda." };
   try {
-    const res = await fetch(`https://api.apis.net.pe/v2/sunat/ruc?numero=${r}`, { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" }, cache: "no-store" });
+    // Tokens «sk_…» son de Decolecta (sucesor de apis.net.pe); los demás, de apis.net.pe v2
+    const url = token.startsWith("sk_") ? `https://api.decolecta.com/v1/sunat/ruc?numero=${r}` : `https://api.apis.net.pe/v2/sunat/ruc?numero=${r}`;
+    const res = await fetch(url, { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" }, cache: "no-store" });
     if (!res.ok) return { ok: false, mensaje: res.status === 404 ? "SUNAT no encontró ese RUC." : `No se pudo consultar SUNAT (${res.status}). Escribe la razón social a mano.` };
     const j = (await res.json()) as Record<string, string | null>;
-    return { ok: true, mensaje: "", datos: { ruc: r, razon_social: j.razonSocial ?? j.nombre ?? "", estado: j.estado ?? null, condicion: j.condicion ?? null, direccion: j.direccion ?? null } };
+    return { ok: true, mensaje: "", datos: { ruc: r, razon_social: j.razon_social ?? j.razonSocial ?? j.nombre ?? "", estado: j.estado ?? null, condicion: j.condicion ?? null, direccion: j.direccion ?? null } };
   } catch { return { ok: false, mensaje: "No se pudo consultar SUNAT. Escribe la razón social a mano." }; }
 }
 
