@@ -4,7 +4,7 @@ import { Fragment, useState, useTransition } from "react";
 import { NIVELES, type Nivel } from "@/lib/modulos";
 import { guardarPermiso } from "./actions";
 
-type Col = { tipo: "rol" | "usuario"; id: string; titulo: string };
+type Col = { tipo: "rol" | "usuario" | "cliente"; id: string; titulo: string };
 type Regla = { sujeto_tipo: string; sujeto: string; modulo: string; nivel: string };
 
 export function Matriz({ grupos, columnas, reglas, conHeredar = false }: { grupos: { titulo: string; items: { href: string; label: string }[] }[]; columnas: Col[]; reglas: Regla[]; conHeredar?: boolean }) {
@@ -37,7 +37,7 @@ export function Matriz({ grupos, columnas, reglas, conHeredar = false }: { grupo
                   <td key={c.id} className="px-2 py-1.5">
                     <select aria-label={`${m.label} · ${c.titulo}`} value={v} onChange={(e) => cambiar(c, m.href, e.target.value)}
                       className={`h-9 rounded-lg border px-2 ${v === "ninguno" ? "border-marca text-marca" : "border-borde"} bg-tarjeta`}>
-                      {conHeredar && <option value="heredar">Según su rol</option>}
+                      {conHeredar && <option value="heredar">{c.tipo === "cliente" ? "Contratado (sin tope)" : "Según su rol"}</option>}
                       {NIVELES.map((n) => <option key={n.v} value={n.v}>{n.t}</option>)}
                     </select>
                   </td>);

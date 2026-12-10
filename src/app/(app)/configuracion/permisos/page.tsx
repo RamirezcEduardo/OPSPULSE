@@ -11,9 +11,10 @@ export default async function Permisos({ searchParams }: { searchParams: Promise
   await exigirAdmin();
   const { usuario } = await searchParams;
   const supabase = await createClient();
-  const [{ data: reglas }, { data: usuarios }] = await Promise.all([
+  const [{ data: reglas }, { data: usuarios }, { data: clientes }] = await Promise.all([
     supabase.from("permiso_modulo").select("sujeto_tipo,sujeto,modulo,nivel"),
     supabase.rpc("admin_listar_usuarios"),
+    supabase.from("cliente").select("ruc,razon_social,nombre_corto").eq("activo", true).order("razon_social"),
   ]);
   const us = (usuarios ?? []) as { id: string; usuario: string; nombre: string | null; rol: string }[];
   const sel = us.find((u) => u.id === usuario);
@@ -31,6 +32,14 @@ export default async function Permisos({ searchParams }: { searchParams: Promise
         <h2 className="mb-3 font-semibold">Por rol</h2>
         <Matriz grupos={GRUPOS} columnas={Object.entries(ROLES).map(([k, v]) => ({ tipo: "rol" as const, id: k, titulo: v }))}
           reglas={(reglas ?? []).filter((r) => r.sujeto_tipo === "rol")} />
+      </section>
+      <section className="rounded-xl bg-tarjeta p-5">
+        <h2 className="font-semibold">Por cliente (lo que contrató)</h2>
+        <p className="mb-3 text-xs text-suave">Es un <b>tope</b>: los usuarios asociados a ese cliente nunca ven más de lo que se marque aquí, aunque su rol o su regla personal digan otra cosa. «Contratado (sin tope)» = no limita. Los usuarios sin cliente (equipo interno) no se ven afectados.</p>
+        {(clientes ?? []).length ? (
+          <Matriz grupos={GRUPOS} columnas={(clientes ?? []).map((c) => ({ tipo: "cliente" as const, id: c.ruc as string, titulo: (c.nombre_corto ?? c.razon_social) as string }))}
+            reglas={(reglas ?? []).filter((r) => r.sujeto_tipo === "cliente")} conHeredar />
+        ) : <p className="text-sm text-suave">Primero registra clientes en <Link href="/configuracion/clientes" className="text-marca underline">Configuración → Clientes</Link>.</p>}
       </section>
       <section className="rounded-xl bg-tarjeta p-5">
         <div className="mb-3 flex flex-wrap items-end justify-between gap-3">

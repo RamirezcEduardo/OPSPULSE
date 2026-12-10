@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { Nivel } from "@/lib/modulos";
 
 /** Guarda un nivel; "heredar" borra la regla (vuelve al rol o al valor por defecto). */
-export async function guardarPermiso(sujeto_tipo: "rol" | "usuario", sujeto: string, modulo: string, nivel: Nivel | "heredar") {
+export async function guardarPermiso(sujeto_tipo: "rol" | "usuario" | "cliente", sujeto: string, modulo: string, nivel: Nivel | "heredar") {
   const supabase = await createClient();
   const q = nivel === "heredar"
     ? supabase.from("permiso_modulo").delete().match({ sujeto_tipo, sujeto, modulo })
