@@ -44,3 +44,11 @@ export async function marcarPasillo(pasillo: string, excluir: boolean) {
   if (error) return { ok: false, mensaje: error.message.replace(/^.*?: /, "") };
   return { ok: true, mensaje: "" }; // sin revalidar: la página se refresca una sola vez al tocar «Listo»
 }
+
+export type FilaDetalle = { ubicacion: string; area: string; pasillo: string; bahia: number; nivel: number; altura: string | null; estado: string; cod_alternat: string | null; descripcion: string | null; unidades: number; lpns: number; skus: number; cuenta_uca: string };
+/** Detalle por posición (paginado: la API devuelve máx. 1000 filas por consulta). */
+export async function ucaDetalle(desde: number) {
+  const s = await createClient();
+  const { data } = await s.rpc("uca_detalle").range(desde, desde + 999);
+  return (data ?? []) as FilaDetalle[];
+}

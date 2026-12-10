@@ -7,6 +7,7 @@ import { CargarUca } from "./Cargar";
 import { Rack } from "./Rack";
 import { Planta } from "./Planta";
 import { NoUtilizados } from "./NoUtilizados";
+import { Exportar } from "./Exportar";
 
 export const dynamic = "force-dynamic";
 type F = { k: string; a?: string; pos: number; oc: number; u?: number; pas?: number; p12?: number; o12?: number; p18?: number; o18?: number };
@@ -35,6 +36,7 @@ export default async function Uca({ searchParams }: { searchParams: Promise<{ ar
       <header><p className="text-sm text-suave">Control de inventario</p><h1 className="text-2xl font-extrabold">UCA almacén · por pasillo y altura</h1>
         <p className="text-sm text-suave">Reserva DA / CA / BA · 1 ubicación = 1 paleta · UCA = ocupadas ÷ posiciones · {d?.corte ? `WMS al ${new Date(d.corte).toLocaleString("es-PE", { timeZone: "America/Lima", dateStyle: "short", timeStyle: "short" })}` : "sin stock cargado"}</p></header>
       {puede && <CargarUca hayMaestro={!!d?.posiciones} />}
+      {!!d?.posiciones && <div className="-mt-2 flex justify-end"><Exportar corte={d.corte} /></div>}
       {!d?.posiciones ? <p className="rounded-xl bg-tarjeta p-6 text-sm text-suave">Carga el maestro de posiciones para empezar.</p> : (<>
         <form className="flex flex-wrap items-end gap-2 rounded-xl bg-tarjeta p-3">
           <label className="flex flex-col gap-1 text-xs text-suave">Área<select name="area" defaultValue={sp.area ?? ""} className={sel}><option value="">Todas</option>{(d.opciones.areas ?? []).sort().map((a) => <option key={a}>{a}</option>)}</select></label>
