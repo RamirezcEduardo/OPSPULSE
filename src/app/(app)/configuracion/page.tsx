@@ -2,6 +2,7 @@ import Link from "next/link";
 import { exigirAdmin } from "@/lib/auth";
 
 const SECCIONES: { t: string; d: string; href?: string }[] = [
+  { t: "Clientes", href: "/configuracion/clientes", d: "Registrar las empresas a las que se da servicio (RUC y razón social desde SUNAT) y ver cuántos usuarios tiene cada una." },
   { t: "Usuarios", href: "/configuracion/usuarios", d: "Crear usuarios, asignar rol (admin, auditor, supervisor, lectura), desactivar acceso y restablecer contraseña." },
   { t: "Permisos por vista", href: "/configuracion/permisos", d: "Elegir qué módulos ve cada rol o cada usuario, y si puede solo ver, registrar o editar." },
   { t: "Áreas y supervisores", d: "Limitar a cada supervisor a sus áreas (Knapp, Mezzanine…) y asignar responsables." },

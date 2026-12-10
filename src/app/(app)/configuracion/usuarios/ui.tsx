@@ -2,7 +2,7 @@
 
 import { useActionState, useState, useTransition } from "react";
 import { ROLES, type Rol } from "@/lib/roles";
-import { cambiarAcceso, cambiarRol, crearUsuario, nuevaClave, editarUsuario } from "./actions";
+import { asociarCliente, cambiarAcceso, cambiarRol, crearUsuario, nuevaClave, editarUsuario } from "./actions";
 
 const campo = "h-11 rounded-lg border border-borde bg-tarjeta px-3";
 
@@ -33,9 +33,9 @@ export function CrearUsuario() {
   );
 }
 
-type U = { id: string; usuario: string; nombre: string; dni: string; puesto: string; rol: string; activo: boolean; ultimo: string };
+type U = { id: string; usuario: string; nombre: string; dni: string; puesto: string; rol: string; activo: boolean; ultimo: string; cliente_ruc: string };
 
-export function FilaUsuario({ u, esYo }: { u: U; esYo: boolean }) {
+export function FilaUsuario({ u, esYo, clientes = [] }: { u: U; esYo: boolean; clientes?: { ruc: string; nombre: string }[] }) {
   const [pendiente, start] = useTransition();
   const [msg, setMsg] = useState<string | null>(null);
   const [ed, setEd] = useState<{ nombre: string; dni: string; puesto: string } | null>(null);
@@ -57,6 +57,12 @@ export function FilaUsuario({ u, esYo }: { u: U; esYo: boolean }) {
           onChange={(e) => correr(() => cambiarRol(u.id, e.target.value as Rol))}
           className="h-9 rounded-lg border border-borde bg-tarjeta px-2">
           {Object.entries(ROLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </select>
+      </td>
+      <td className="px-2 py-2">
+        <select aria-label={`Cliente de ${u.usuario}`} defaultValue={u.cliente_ruc} onChange={(e) => correr(async () => { const r = await asociarCliente(u.id, e.target.value); setMsg(r.mensaje); })}
+          className="h-9 max-w-48 rounded-lg border border-borde bg-tarjeta px-2">
+          <option value="">— Sin cliente —</option>{clientes.map((c) => <option key={c.ruc} value={c.ruc}>{c.nombre}</option>)}
         </select>
       </td>
       <td className="px-2 py-2">{u.ultimo}</td>

@@ -42,3 +42,10 @@ export async function editarUsuario(id: string, nombre: string, dni: string, pue
   revalidatePath("/configuracion/usuarios");
   return error ? { ok: false, mensaje: error.message } : { ok: true, mensaje: "Datos actualizados ✓" };
 }
+
+export async function asociarCliente(id: string, ruc: string): Promise<Resultado> {
+  const { error } = await (await createClient()).rpc("admin_usuario_cliente", { p_id: id, p_ruc: ruc });
+  if (error) return { ok: false, mensaje: limpiar(error.message) };
+  revalidatePath("/configuracion/usuarios"); revalidatePath("/configuracion/clientes");
+  return { ok: true, mensaje: "Cliente asociado ✓" };
+}
