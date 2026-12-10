@@ -58,7 +58,15 @@ export default async function Uca({ searchParams }: { searchParams: Promise<{ ar
         <Planta pasillos={plano} sp={sp} />
         {puede && <section className="-mt-3 rounded-xl bg-tarjeta px-5 pb-4"><NoUtilizados activos={todos.map((x) => ({ k: x.k, a: x.a }))} excluidos={(d.excluidos ?? []) as { k: string; a: string }[]} /></section>}
         <div id="rack" className="scroll-mt-4"><Rack key={sp.pasillo ?? ""} inicial={sp.pasillo} pasillos={todos} /></div>
-        {(d.historial?.length ?? 0) > 1 && <Lineas titulo="Evolución de la UCA (%) por corte" min={0} series={["UCA"]} datos={(d.historial ?? []).map((h) => ({ x: `${h.corte.slice(8)}/${h.corte.slice(5, 7)}`, UCA: Math.round(pct(h.oc, h.pos) * 10) / 10 }))} />}
+        {(() => {
+          // Semana ISO de cada corte; la UCA de la semana es el promedio de sus cortes diarios
+          const sem = (iso: string) => { const d0 = new Date(iso.slice(0, 10) + "T12:00:00Z"); const t = new Date(d0); t.setUTCDate(d0.getUTCDate() + 3 - ((d0.getUTCDay() + 6) % 7));
+            const y = t.getUTCFullYear(), w1 = new Date(Date.UTC(y, 0, 4)); return `${y}-S${String(1 + Math.round(((t.getTime() - w1.getTime()) / 864e5 - 3 + ((w1.getUTCDay() + 6) % 7)) / 7)).padStart(2, "0")}`; };
+          const g = new Map<string, { s: number; n: number; oc: number; pos: number }>();
+          (d.historial ?? []).forEach((h) => { const k = sem(h.corte), v = g.get(k) ?? { s: 0, n: 0, oc: 0, pos: 0 }; v.s += pct(h.oc, h.pos); v.n++; v.oc = h.oc; v.pos = h.pos; g.set(k, v); });
+          const datos = [...g].sort((a, b) => a[0].localeCompare(b[0])).map(([k, v]) => ({ x: k.slice(5), UCA: Math.round((v.s / v.n) * 100) / 100 }));
+          return datos.length > 0 && <Lineas titulo="Evolución semanal de la UCA (%) · promedio de los cortes de cada semana" min={0} series={["UCA"]} datos={datos} etiquetas />;
+        })()}
         {(() => {
           const P = d.pasillos ?? [];
           const vacios = P.filter((x) => !x.oc).length;
