@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { gunzipSync } from "node:zlib";
 import { createClient } from "@supabase/supabase-js";
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/supabase/config";
 import { parseCSV } from "@/lib/parsers/csv";
@@ -10,7 +11,9 @@ export const maxDuration = 60;
 export async function POST(req: Request) {
   const token = req.headers.get("x-token") ?? "";
   if (!token) return NextResponse.json({ ok: false, error: "Falta token" }, { status: 401 });
-  const filas = mapearPicking(parseCSV(await req.text()));
+  // El CSV del día pasa de 4.5 MB (límite de Vercel): el script lo envía comprimido con gzip (cabecera x-formato: gzip).
+  const texto = req.headers.get("x-formato") === "gzip" ? gunzipSync(Buffer.from(await req.arrayBuffer())).toString("utf8") : await req.text();
+  const filas = mapearPicking(parseCSV(texto));
   if (!filas.length) return NextResponse.json({ ok: false, error: "Archivo sin filas de picking" }, { status: 400 });
   const s = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false } });
   const desde = new Date(Date.now() - 60_000).toISOString(); // margen por diferencia de reloj con la base

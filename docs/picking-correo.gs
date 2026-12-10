@@ -19,7 +19,9 @@ function procesarPicking() {
         const archivos = /\.zip$/i.test(adj.getName()) ? Utilities.unzip(adj.copyBlob().setContentType("application/zip")) : [adj];
         for (const f of archivos) {
           if (!/\.csv$/i.test(f.getName())) continue;
-          const r = UrlFetchApp.fetch(APP_URL, { method: "post", contentType: "text/csv; charset=utf-8", payload: f.getDataAsString("UTF-8"), headers: { "x-token": TOKEN }, muteHttpExceptions: true });
+          // Se envía comprimido (gzip): el CSV del día supera los 4.5 MB que acepta la app
+          const gz = Utilities.gzip(Utilities.newBlob(f.getDataAsString("UTF-8"), "text/csv"));
+          const r = UrlFetchApp.fetch(APP_URL, { method: "post", contentType: "application/octet-stream", payload: gz.getBytes(), headers: { "x-token": TOKEN, "x-formato": "gzip" }, muteHttpExceptions: true });
           console.log(m.getDate(), f.getName(), r.getResponseCode(), r.getContentText());
           if (r.getResponseCode() !== 200) ok = false;
         }
