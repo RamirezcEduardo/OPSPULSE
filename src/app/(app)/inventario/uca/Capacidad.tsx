@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Trash2, ChevronRight } from "lucide-react";
 import { fmtNum } from "@/lib/formato";
@@ -18,13 +18,14 @@ function Uca({ o, c }: { o: number; c: number }) {
   const p = pc(o, c);
   return <span className="flex items-center justify-end gap-2"><i className="block h-2 w-16 overflow-hidden rounded bg-fondo"><i className={`block h-full ${bar(p)}`} style={{ width: `${Math.min(100, p ?? 0)}%` }} /></i><b className={color(p)}>{p == null ? "—" : `${p.toFixed(2)}%`}</b></span>;
 }
-function Alt({ a, b, cap, oa, ob }: { a: number | null; b: number | null; cap: number; oa: number | null; ob: number | null }) {
+/** Por cada altura: ubicaciones · ocupadas · libres */
+function Alt({ a, b, cap, oa, ob, ea, eb }: { a: number | null; b: number | null; cap: number; oa: number | null; ob: number | null; ea?: ReactNode; eb?: ReactNode }) {
   const mal = a != null && b != null && a + b !== cap;
-  const celda = (u: number | null, o: number | null, aviso?: boolean) => (
-    <td className="px-2 py-1.5">{u == null ? <span className="text-suave">—</span> : <span className="inline-flex flex-col items-end leading-tight">
-      <b className="text-violet-700 dark:text-violet-400">{fmtNum(u)}{aviso && <span title="1.20 + 1.80 no suma la capacidad" className="ml-1 text-amber-600">⚠</span>}</b>
-      {o != null && u > 0 && <small className="text-[11px] text-suave"><span className="font-semibold text-green-700 dark:text-green-400">{fmtNum(Math.max(u - o, 0))}</span> libres{o > u && <span className="text-red-600"> · +{fmtNum(o - u)}</span>}</small>}</span>}</td>);
-  return (<>{celda(a, oa)}{celda(b, ob, mal)}</>);
+  const grupo = (u: number | null, o: number | null, ed: ReactNode, aviso: boolean, borde: string) => (<>
+    <td className={`px-2 py-1.5 ${borde}`}>{ed ?? (u == null ? <span className="text-suave">—</span> : <b className="text-violet-700 dark:text-violet-400">{fmtNum(u)}{aviso && <span title="1.20 + 1.80 no suma la capacidad" className="ml-1 text-amber-600">⚠</span>}</b>)}</td>
+    <td className="px-2 py-1.5">{o == null ? "—" : fmtNum(o)}</td>
+    <td className="px-2 py-1.5">{u == null || o == null ? <span className="text-suave">—</span> : u - o < 0 ? <span className="font-semibold text-red-600" title="Más ocupadas que ubicaciones de esta altura">−{fmtNum(o - u)}</span> : <span className="font-semibold text-green-700 dark:text-green-400">{fmtNum(u - o)}</span>}</td></>);
+  return (<>{grupo(a, oa, ea, false, "border-l border-borde")}{grupo(b, ob, eb, mal, "border-l border-borde")}</>);
 }
 
 /** UCA por pasillo y cara con la capacidad sincerada. Ocupadas = WMS, o el valor manual si se ingresa. */
@@ -73,9 +74,13 @@ export function Capacidad({ filas, puede }: { filas: FilaCap[]; puede: boolean }
             <i className="mt-2 block h-1.5 overflow-hidden rounded bg-fondo"><i className={`block h-full ${bar(u)}`} style={{ width: `${Math.min(100, u ?? 0)}%` }} /></i>
           </div>); })}
       </div>
-      <p className="mt-1 text-xs text-suave">Ocupadas por altura: stock del WMS con la altura sincerada de cada tramo (o la del maestro donde no hay dato); no incluye las ocupadas ingresadas a mano. Bajo cada altura de la tabla verás cuántas quedan libres.</p>
-      <div className="mt-3 overflow-x-auto"><table className="w-full min-w-[980px] text-sm tabular-nums">
-        <thead><tr>{["Pasillo", "Cara", "Capacidad", "Ubis 1.20 m", "Ubis 1.80 m", "Ocupadas WMS", "Ocupadas", "Libres", "UCA", "Unidades", ""].map((h, i) => <th key={h + i} className={`${th} ${i < 2 ? "text-left" : "text-right"}`}>{h}</th>)}</tr></thead>
+      <p className="mt-1 text-xs text-suave">Ocupadas por altura: stock del WMS con la altura sincerada de cada tramo (o la del maestro donde no hay dato); no incluye las ocupadas ingresadas a mano. En la tabla, cada altura tiene sus ubicaciones, ocupadas y libres.</p>
+      <div className="mt-3 overflow-x-auto"><table className="w-full min-w-[1180px] text-sm tabular-nums">
+        <thead>
+          <tr>{["Pasillo", "Cara", "Capacidad"].map((h, i) => <th key={h} rowSpan={2} className={`${th} ${i < 2 ? "text-left" : "text-right"}`}>{h}</th>)}
+            <th colSpan={3} className={`${th} border-l border-white/20 text-center`}>1.20 m</th><th colSpan={3} className={`${th} border-l border-white/20 text-center`}>1.80 m</th>
+            {["Ocupadas WMS", "Ocupadas", "Libres", "UCA", "Unidades", ""].map((h, i) => <th key={h + i} rowSpan={2} className={`${th} text-right`}>{h}</th>)}</tr>
+          <tr>{["Ubis", "Ocup.", "Libres", "Ubis", "Ocup.", "Libres"].map((h, i) => <th key={i} className={`${th} py-1 text-right text-xs ${i % 3 === 0 ? "border-l border-white/20" : ""}`}>{h}</th>)}</tr></thead>
         <tbody>{areas.map((a) => {
           const xs = filas.filter((f) => f.area === a), cap = sm(xs, "capacidad") ?? 0, oc = sm(xs, "ocupadas") ?? 0;
           const pas = [...new Set(xs.map((x) => x.pasillo))];
@@ -96,8 +101,7 @@ export function Capacidad({ filas, puede }: { filas: FilaCap[]; puede: boolean }
                   <tr key={k(f)} className="border-b border-borde bg-fondo/50 text-right text-[13px]">
                     <td className="py-1.5 pl-8 pr-2 text-left text-suave">{f.pasillo}</td><td className="px-2 py-1.5 text-left text-xs">{f.cara}</td>
                     <td className="px-2 py-1.5">{e ? campo(f, e, "capacidad", "Capacidad") : fmtNum(f.capacidad)}</td>
-                    {e ? <><td className="px-2 py-1.5">{campo(f, e, "a120", "Ubicaciones de 1.20 m", "—")}</td><td className="px-2 py-1.5">{campo(f, e, "a180", "Ubicaciones de 1.80 m", "—")}</td></>
-                      : <Alt a={f.ubis_120} b={f.ubis_180} cap={f.capacidad} oa={f.oc_120} ob={f.oc_180} />}
+                    <Alt a={f.ubis_120} b={f.ubis_180} cap={f.capacidad} oa={f.oc_120} ob={f.oc_180} ea={e && campo(f, e, "a120", "Ubicaciones de 1.20 m", "—")} eb={e && campo(f, e, "a180", "Ubicaciones de 1.80 m", "—")} />
                     <td className="px-2 py-1.5 text-suave">{fmtNum(f.ocupadas_wms)}</td>
                     <td className="px-2 py-1.5 font-semibold">{e ? campo(f, e, "manual", "Ocupadas", String(f.ocupadas_wms))
                       : <span className={f.ocupadas_manual == null ? "" : "text-blue-700"} title={f.ocupadas_manual == null ? "Según WMS" : "Ingresado manualmente"}>{fmtNum(f.ocupadas)}{f.ocupadas_manual != null && <sup className="ml-0.5 text-[10px]">M</sup>}</span>}</td>
