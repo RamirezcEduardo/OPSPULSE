@@ -2,55 +2,113 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2, ChevronRight } from "lucide-react";
 import { fmtNum } from "@/lib/formato";
 import { guardarCapacidad, quitarCapacidad, type FilaCap } from "./actions";
 
-const color = (p: number | null) => (p == null ? "" : p >= 85 ? "text-red-600" : p >= 70 ? "text-amber-600" : "text-green-700 dark:text-green-400");
+const color = (p: number | null) => (p == null ? "text-suave" : p >= 85 ? "text-red-600" : p >= 70 ? "text-amber-600" : "text-green-700 dark:text-green-400");
 const bar = (p: number | null) => (p == null ? "" : p >= 85 ? "bg-red-600" : p >= 70 ? "bg-amber-500" : "bg-green-600");
+const pc = (o: number, c: number) => (c ? (o / c) * 100 : null);
+type Ed = { capacidad: string; manual: string; a120: string; a180: string };
+type K = "capacidad" | "ocupadas" | "ocupadas_wms" | "unidades" | "oc_120" | "oc_180" | "ubis_120" | "ubis_180";
+/** Suma; para las alturas manuales devuelve null si alguna cara no tiene dato */
+const sm = (xs: FilaCap[], c: K) => (xs.some((x) => x[c] == null) ? null : xs.reduce((t, x) => t + Number(x[c]), 0));
 
-/** UCA por pasillo y cara con la capacidad sincerada en conteo. Ocupadas = WMS, o el valor manual si se ingresa. */
+function Uca({ o, c }: { o: number; c: number }) {
+  const p = pc(o, c);
+  return <span className="flex items-center justify-end gap-2"><i className="block h-2 w-16 overflow-hidden rounded bg-fondo"><i className={`block h-full ${bar(p)}`} style={{ width: `${Math.min(100, p ?? 0)}%` }} /></i><b className={color(p)}>{p == null ? "—" : `${p.toFixed(2)}%`}</b></span>;
+}
+function Alt({ a, b, cap }: { a: number | null; b: number | null; cap: number }) {
+  const mal = a != null && b != null && a + b !== cap;
+  return (<><td className={`px-2 py-1.5 ${a == null ? "text-suave" : "font-semibold text-violet-700 dark:text-violet-400"}`}>{a == null ? "—" : fmtNum(a)}</td>
+    <td className={`px-2 py-1.5 ${b == null ? "text-suave" : "font-semibold text-violet-700 dark:text-violet-400"}`}>{b == null ? "—" : fmtNum(b)}{mal && <span title="1.20 + 1.80 no suma la capacidad" className="ml-1 text-amber-600">⚠</span>}</td></>);
+}
+
+/** UCA por pasillo y cara con la capacidad sincerada. Ocupadas = WMS, o el valor manual si se ingresa. */
 export function Capacidad({ filas, puede }: { filas: FilaCap[]; puede: boolean }) {
-  const [ed, setEd] = useState<Record<string, { capacidad: string; manual: string }>>({});
+  const [ed, setEd] = useState<Record<string, Ed>>({});
+  const [abiertos, setAbiertos] = useState<Set<string>>(new Set());
   const [nuevo, setNuevo] = useState({ pasillo: "", cara: "IMPAR", capacidad: "" });
   const [msg, setMsg] = useState<string | null>(null);
   const [p, start] = useTransition();
   const router = useRouter();
   const k = (f: { pasillo: string; cara: string }) => `${f.pasillo}|${f.cara}`;
+  const num = (v: string) => (v.trim() === "" ? null : Number(v));
   const areas = [...new Set(filas.map((f) => f.area))].sort();
-  const sum = (xs: FilaCap[], c: "capacidad" | "ocupadas" | "libres") => xs.reduce((t, x) => t + Number(x[c]), 0);
-  const T = { cap: sum(filas, "capacidad"), oc: sum(filas, "ocupadas") };
+  const T = { cap: sm(filas, "capacidad") ?? 0, oc: sm(filas, "ocupadas") ?? 0 };
+  // Resumen por altura: capacidad que ingresa el usuario; ocupadas del WMS según la altura de cada ubicación
+  const alt = (["120", "180"] as const).map((h) => {
+    const cap = filas.reduce((t, x) => t + Number(x[`ubis_${h}`] ?? 0), 0), oc = filas.reduce((t, x) => t + Number(x[`oc_${h}`] ?? 0), 0);
+    return { h: h === "120" ? "1.20 m" : "1.80 m", cap, oc, faltan: filas.filter((x) => x[`ubis_${h}`] == null && x.capacidad > 0).length };
+  });
+  const cancelar = (f: FilaCap) => setEd((x) => { const n = { ...x }; delete n[k(f)]; return n; });
   const guardar = (f: FilaCap) => { const e = ed[k(f)]; if (!e) return;
-    start(async () => { const r = await guardarCapacidad({ pasillo: f.pasillo, cara: f.cara, capacidad: Number(e.capacidad) || 0, ocupadas_manual: e.manual.trim() === "" ? null : Number(e.manual), nota: f.nota });
-      if (!r.ok) setMsg(r.mensaje); else { setEd((x) => { const n = { ...x }; delete n[k(f)]; return n; }); router.refresh(); } }); };
+    start(async () => { const r = await guardarCapacidad({ pasillo: f.pasillo, cara: f.cara, capacidad: Number(e.capacidad) || 0, ubis_120: num(e.a120), ubis_180: num(e.a180), ocupadas_manual: num(e.manual), nota: f.nota });
+      if (!r.ok) setMsg(r.mensaje); else { cancelar(f); router.refresh(); } }); };
+  const toggle = (pas: string) => setAbiertos((s) => { const n = new Set(s); if (n.has(pas)) n.delete(pas); else n.add(pas); return n; });
   const inp = "h-8 w-20 rounded border border-borde bg-tarjeta px-1 text-right text-sm tabular-nums";
   const th = "bg-grafito px-2 py-2 font-semibold text-white whitespace-nowrap";
+  const campo = (f: FilaCap, e: Ed, c: keyof Ed, label: string, ph?: string) =>
+    <input aria-label={label} inputMode="numeric" placeholder={ph} value={e[c]} onChange={(v) => setEd({ ...ed, [k(f)]: { ...e, [c]: v.target.value } })} className={inp} />;
   return (
     <section className="rounded-xl bg-tarjeta p-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div><h2 className="font-semibold text-marca">UCA por pasillo · capacidad sincerada</h2>
-          <p className="text-xs text-suave">Capacidad = ubicaciones reales del conteo por pasillo y cara. Ocupadas = paletas en el WMS por defecto; con «Editar» puedes corregir capacidad y ocupadas (deja ocupadas vacío para volver al WMS).</p></div>
-        <div className="grid grid-cols-3 gap-4 text-center text-sm"><div><p className="text-xs text-suave">Capacidad</p><b className="text-lg tabular-nums">{fmtNum(T.cap)}</b></div>
-          <div><p className="text-xs text-suave">Ocupadas · libres</p><b className="text-lg tabular-nums">{fmtNum(T.oc)} · <span className="text-green-700">{fmtNum(T.cap - T.oc)}</span></b></div>
-          <div><p className="text-xs text-suave">UCA</p><b className={`text-lg tabular-nums ${color(T.cap ? (T.oc / T.cap) * 100 : null)}`}>{T.cap ? ((T.oc / T.cap) * 100).toFixed(2) : "0.00"}%</b></div></div>
+      <h2 className="font-semibold text-marca">UCA por pasillo · capacidad sincerada</h2>
+      <p className="text-xs text-suave">Toca un pasillo para ver sus caras IMPAR / PAR. Con «Editar» en cada cara corriges capacidad, ubicaciones de 1.20 m y 1.80 m, y ocupadas (vacío = según WMS).</p>
+      <div className="mt-3 flex flex-wrap gap-8 text-sm">
+        <div><p className="text-xs text-suave">Capacidad</p><b className="text-xl tabular-nums">{fmtNum(T.cap)}</b></div>
+        <div><p className="text-xs text-suave">Ocupadas · libres</p><b className="text-xl tabular-nums">{fmtNum(T.oc)} · <span className="text-green-700 dark:text-green-400">{fmtNum(T.cap - T.oc)}</span></b></div>
+        <div><p className="text-xs text-suave">UCA</p><b className={`text-xl tabular-nums ${color(pc(T.oc, T.cap))}`}>{(pc(T.oc, T.cap) ?? 0).toFixed(2)}%</b></div>
       </div>
-      <div className="mt-3 overflow-x-auto"><table className="w-full min-w-[860px] text-sm tabular-nums">
-        <thead><tr>{["Pasillo", "Cara", "Capacidad", "Ocupadas WMS", "Ocupadas", "Libres", "UCA", "Unidades", ""].map((h, i) => <th key={h + i} className={`${th} ${i < 2 ? "text-left" : "text-right"}`}>{h}</th>)}</tr></thead>
-        <tbody>{areas.map((a) => { const xs = filas.filter((f) => f.area === a), cap = sum(xs, "capacidad"), oc = sum(xs, "ocupadas"), u = cap ? (oc / cap) * 100 : null; return [
-          <tr key={a} className="bg-grafito/10 font-bold"><td className="px-2 py-1.5" colSpan={2}>{a}</td><td className="px-2 py-1.5 text-right">{fmtNum(cap)}</td><td /><td className="px-2 py-1.5 text-right">{fmtNum(oc)}</td>
-            <td className="px-2 py-1.5 text-right text-green-700">{fmtNum(cap - oc)}</td><td className={`px-2 py-1.5 text-right ${color(u)}`}>{u == null ? "—" : `${u.toFixed(2)}%`}</td><td /><td /></tr>,
-          ...xs.map((f) => { const e = ed[k(f)]; return (
-            <tr key={k(f)} className="border-b border-borde text-right"><td className="px-2 py-1.5 text-left font-semibold">{f.pasillo}</td><td className="px-2 py-1.5 text-left text-xs">{f.cara}</td>
-              <td className="px-2 py-1.5">{e ? <input aria-label="Capacidad" inputMode="numeric" value={e.capacidad} onChange={(v) => setEd({ ...ed, [k(f)]: { ...e, capacidad: v.target.value } })} className={inp} /> : fmtNum(f.capacidad)}</td>
-              <td className="px-2 py-1.5 text-suave">{fmtNum(f.ocupadas_wms)}</td>
-              <td className="px-2 py-1.5 font-semibold">{e ? <input aria-label="Ocupadas" inputMode="numeric" placeholder={String(f.ocupadas_wms)} value={e.manual} onChange={(v) => setEd({ ...ed, [k(f)]: { ...e, manual: v.target.value } })} className={inp} />
-                : <span className={f.ocupadas_manual == null ? "" : "text-blue-700"} title={f.ocupadas_manual == null ? "Según WMS" : "Ingresado manualmente"}>{fmtNum(f.ocupadas)}{f.ocupadas_manual != null && <sup className="ml-0.5 text-[10px]">M</sup>}</span>}</td>
-              <td className="px-2 py-1.5 text-green-700">{fmtNum(f.libres)}</td>
-              <td className="px-2 py-1.5"><span className="flex items-center justify-end gap-2"><i className="block h-2 w-16 overflow-hidden rounded bg-fondo"><i className={`block h-full ${bar(f.uca == null ? null : Number(f.uca))}`} style={{ width: `${Math.min(100, Number(f.uca ?? 0))}%` }} /></i><b className={color(f.uca == null ? null : Number(f.uca))}>{f.uca == null ? "—" : `${Number(f.uca).toFixed(2)}%`}</b></span></td>
-              <td className="px-2 py-1.5 text-suave">{fmtNum(Number(f.unidades))}</td>
-              <td className="px-2 py-1.5 whitespace-nowrap">{puede && (e ? <><button disabled={p} onClick={() => guardar(f)} className="text-xs font-semibold text-green-700">Guardar</button> <button onClick={() => setEd((x) => { const n = { ...x }; delete n[k(f)]; return n; })} className="ml-2 text-xs text-suave">Cancelar</button></>
-                : <><button onClick={() => setEd({ ...ed, [k(f)]: { capacidad: String(f.capacidad), manual: f.ocupadas_manual == null ? "" : String(f.ocupadas_manual) } })} className="text-xs font-semibold text-marca">Editar</button>
-                  <button aria-label={`Quitar ${f.pasillo} ${f.cara}`} onClick={() => start(async () => { await quitarCapacidad(f.pasillo, f.cara); router.refresh(); })} className="ml-2 align-middle text-suave hover:text-red-600"><Trash2 size={13} /></button></>)}</td></tr>); })]; })}</tbody>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        {alt.map((a) => { const u = a.cap ? pc(a.oc, a.cap) : null; return (
+          <div key={a.h} className="rounded-lg border border-borde border-l-4 border-l-violet-600 px-4 py-2.5">
+            <p className="text-sm">Ubicaciones de <b>{a.h}</b>{a.faltan > 0 && <span className="ml-2 text-xs text-amber-600">faltan {a.faltan} caras por ingresar</span>}</p>
+            <div className="mt-1 flex flex-wrap gap-6 tabular-nums">
+              {[["Capacidad", a.cap ? fmtNum(a.cap) : "—", ""], ["Ocupadas", fmtNum(a.oc), ""], ["Libres", a.cap ? fmtNum(a.cap - a.oc) : "—", "text-green-700 dark:text-green-400"], ["UCA", u == null ? "—" : `${u.toFixed(2)}%`, color(u)]].map(([t, v, c]) =>
+                <span key={t} className="flex flex-col"><small className="text-xs text-suave">{t}</small><b className={`text-lg ${c}`}>{v}</b></span>)}
+            </div>
+            <i className="mt-2 block h-1.5 overflow-hidden rounded bg-fondo"><i className={`block h-full ${bar(u)}`} style={{ width: `${Math.min(100, u ?? 0)}%` }} /></i>
+          </div>); })}
+      </div>
+      <p className="mt-1 text-xs text-suave">Ocupadas por altura según el WMS (altura de cada ubicación en el maestro); no incluye las ocupadas ingresadas a mano.</p>
+      <div className="mt-3 overflow-x-auto"><table className="w-full min-w-[980px] text-sm tabular-nums">
+        <thead><tr>{["Pasillo", "Cara", "Capacidad", "Ubis 1.20 m", "Ubis 1.80 m", "Ocupadas WMS", "Ocupadas", "Libres", "UCA", "Unidades", ""].map((h, i) => <th key={h + i} className={`${th} ${i < 2 ? "text-left" : "text-right"}`}>{h}</th>)}</tr></thead>
+        <tbody>{areas.map((a) => {
+          const xs = filas.filter((f) => f.area === a), cap = sm(xs, "capacidad") ?? 0, oc = sm(xs, "ocupadas") ?? 0;
+          const pas = [...new Set(xs.map((x) => x.pasillo))];
+          return [
+            <tr key={a} className="bg-grafito/10 text-right font-bold"><td className="px-2 py-1.5 text-left" colSpan={2}>{a}</td><td className="px-2 py-1.5">{fmtNum(cap)}</td><Alt a={sm(xs, "ubis_120")} b={sm(xs, "ubis_180")} cap={cap} /><td /><td className="px-2 py-1.5">{fmtNum(oc)}</td>
+              <td className="px-2 py-1.5 text-green-700 dark:text-green-400">{fmtNum(cap - oc)}</td><td className="px-2 py-1.5"><Uca o={oc} c={cap} /></td><td /><td /></tr>,
+            ...pas.flatMap((ps) => {
+              const cs = xs.filter((x) => x.pasillo === ps), c1 = sm(cs, "capacidad") ?? 0, o1 = sm(cs, "ocupadas") ?? 0, ab = abiertos.has(ps);
+              return [
+                <tr key={ps} onClick={() => toggle(ps)} className="cursor-pointer border-b border-borde text-right hover:bg-marca/5">
+                  <td className="px-2 py-1.5 text-left font-bold"><ChevronRight size={14} className={`mr-1 inline text-suave transition-transform ${ab ? "rotate-90" : ""}`} />{ps}</td>
+                  <td className="px-2 py-1.5 text-left text-xs text-suave">{cs.map((x) => x.cara).join(" · ")}</td>
+                  <td className="px-2 py-1.5">{fmtNum(c1)}</td><Alt a={sm(cs, "ubis_120")} b={sm(cs, "ubis_180")} cap={c1} />
+                  <td className="px-2 py-1.5 text-suave">{fmtNum(sm(cs, "ocupadas_wms") ?? 0)}</td><td className="px-2 py-1.5 font-semibold">{fmtNum(o1)}</td>
+                  <td className="px-2 py-1.5 text-green-700 dark:text-green-400">{fmtNum(c1 - o1)}</td><td className="px-2 py-1.5"><Uca o={o1} c={c1} /></td>
+                  <td className="px-2 py-1.5 text-suave">{fmtNum(sm(cs, "unidades") ?? 0)}</td><td /></tr>,
+                ...(ab ? cs.map((f) => { const e = ed[k(f)]; return (
+                  <tr key={k(f)} className="border-b border-borde bg-fondo/50 text-right text-[13px]">
+                    <td className="py-1.5 pl-8 pr-2 text-left text-suave">{f.pasillo}</td><td className="px-2 py-1.5 text-left text-xs">{f.cara}</td>
+                    <td className="px-2 py-1.5">{e ? campo(f, e, "capacidad", "Capacidad") : fmtNum(f.capacidad)}</td>
+                    {e ? <><td className="px-2 py-1.5">{campo(f, e, "a120", "Ubicaciones de 1.20 m", "—")}</td><td className="px-2 py-1.5">{campo(f, e, "a180", "Ubicaciones de 1.80 m", "—")}</td></>
+                      : <Alt a={f.ubis_120} b={f.ubis_180} cap={f.capacidad} />}
+                    <td className="px-2 py-1.5 text-suave">{fmtNum(f.ocupadas_wms)}</td>
+                    <td className="px-2 py-1.5 font-semibold">{e ? campo(f, e, "manual", "Ocupadas", String(f.ocupadas_wms))
+                      : <span className={f.ocupadas_manual == null ? "" : "text-blue-700"} title={f.ocupadas_manual == null ? "Según WMS" : "Ingresado manualmente"}>{fmtNum(f.ocupadas)}{f.ocupadas_manual != null && <sup className="ml-0.5 text-[10px]">M</sup>}</span>}</td>
+                    <td className="px-2 py-1.5 text-green-700 dark:text-green-400">{fmtNum(f.libres)}</td>
+                    <td className="px-2 py-1.5"><Uca o={f.ocupadas} c={f.capacidad} /></td>
+                    <td className="px-2 py-1.5 text-suave">{fmtNum(Number(f.unidades))}</td>
+                    <td className="whitespace-nowrap px-2 py-1.5">{puede && (e ? <><button disabled={p} onClick={() => guardar(f)} className="text-xs font-semibold text-green-700">Guardar</button><button onClick={() => cancelar(f)} className="ml-2 text-xs text-suave">Cancelar</button></>
+                      : <><button onClick={() => setEd({ ...ed, [k(f)]: { capacidad: String(f.capacidad), manual: f.ocupadas_manual == null ? "" : String(f.ocupadas_manual), a120: f.ubis_120 == null ? "" : String(f.ubis_120), a180: f.ubis_180 == null ? "" : String(f.ubis_180) } })} className="text-xs font-semibold text-marca">Editar</button>
+                        <button aria-label={`Quitar ${f.pasillo} ${f.cara}`} onClick={() => { if (window.confirm(`¿Quitar ${f.pasillo} ${f.cara}?`)) start(async () => { await quitarCapacidad(f.pasillo, f.cara); router.refresh(); }); }} className="ml-2 align-middle text-suave hover:text-red-600"><Trash2 size={13} /></button></>)}</td>
+                  </tr>); }) : []),
+              ];
+            }),
+          ];
+        })}</tbody>
       </table></div>
       {puede && (
         <div className="mt-3 flex flex-wrap items-end gap-2 text-sm">

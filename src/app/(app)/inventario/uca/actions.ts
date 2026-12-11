@@ -53,8 +53,8 @@ export async function ucaDetalle(desde: number) {
   return (data ?? []) as FilaDetalle[];
 }
 
-export type FilaCap = { area: string; pasillo: string; cara: string; capacidad: number; ocupadas_wms: number; ocupadas_manual: number | null; ocupadas: number; libres: number; uca: number | null; unidades: number; nota: string | null };
-export async function guardarCapacidad(f: { pasillo: string; cara: string; capacidad: number; ocupadas_manual: number | null; nota: string | null }) {
+export type FilaCap = { area: string; pasillo: string; cara: string; capacidad: number; ubis_120: number | null; ubis_180: number | null; ocupadas_wms: number; oc_120: number; oc_180: number; ocupadas_manual: number | null; ocupadas: number; libres: number; uca: number | null; unidades: number; nota: string | null };
+export async function guardarCapacidad(f: { pasillo: string; cara: string; capacidad: number; ubis_120?: number | null; ubis_180?: number | null; ocupadas_manual: number | null; nota: string | null }) {
   const s = await createClient();
   const pasillo = f.pasillo.trim().toUpperCase().replace(/^([A-Z]+)-?(\d)$/, "$1-0$2").replace(/^([A-Z]+)(\d{2})$/, "$1-$2");
   if (!/^[A-Z]+-\d{2}$/.test(pasillo)) return { ok: false, mensaje: "Pasillo inválido (ej. DA-04)." };
