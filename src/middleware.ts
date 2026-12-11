@@ -32,11 +32,13 @@ export async function middleware(request: NextRequest) {
     user = null;
   }
   const enLogin = request.nextUrl.pathname.startsWith("/login");
+  // Sin sesión, la portada pública (marketing) es la primera cara; el resto pide iniciar sesión
+  if (!user && request.nextUrl.pathname === "/") return NextResponse.rewrite(new URL("/inicio.html", request.url));
   if (!user && !enLogin) return NextResponse.redirect(new URL("/login", request.url));
   if (user && enLogin) return NextResponse.redirect(new URL("/", request.url));
   return response;
 }
 
 export const config = {
-  matcher: ["/((?!api/ingesta|_next/static|_next/image|manifest.webmanifest|icon.svg|logo.svg|logo_blanco.svg|.*\\.(?:svg|png|jpg|jpeg|webp|ico)$).*)"],
+  matcher: ["/((?!api/ingesta|api/demo|inicio.html|_next/static|_next/image|manifest.webmanifest|icon.svg|logo.svg|logo_blanco.svg|.*\\.(?:svg|png|jpg|jpeg|webp|ico)$).*)"],
 };

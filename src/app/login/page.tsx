@@ -32,6 +32,8 @@ export default function LoginPage() {
       <form onSubmit={entrar} className="relative z-10 w-full max-w-sm rounded-2xl bg-tarjeta/95 p-8 shadow-2xl backdrop-blur flex flex-col gap-4">
         <div className="self-start"><Logo /></div>
         <h1 className="text-xl font-bold mt-2">Iniciar sesión</h1>
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- la portada pública es HTML estático: necesita carga completa */}
+        <a href="/" className="-mt-1 text-xs text-suave hover:text-marca">← Volver al inicio</a>
         <label className="flex flex-col gap-1 text-sm">
           Usuario
           <input required autoComplete="username" autoCapitalize="none" value={usuario} onChange={(e) => setUsuario(e.target.value)}
