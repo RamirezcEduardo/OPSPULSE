@@ -52,3 +52,20 @@ export async function ucaDetalle(desde: number) {
   const { data } = await s.rpc("uca_detalle").range(desde, desde + 999);
   return (data ?? []) as FilaDetalle[];
 }
+
+export type FilaCap = { area: string; pasillo: string; cara: string; capacidad: number; ocupadas_wms: number; ocupadas_manual: number | null; ocupadas: number; libres: number; uca: number | null; unidades: number; nota: string | null };
+export async function guardarCapacidad(f: { pasillo: string; cara: string; capacidad: number; ocupadas_manual: number | null; nota: string | null }) {
+  const s = await createClient();
+  const pasillo = f.pasillo.trim().toUpperCase().replace(/^([A-Z]+)-?(\d)$/, "$1-0$2").replace(/^([A-Z]+)(\d{2})$/, "$1-$2");
+  if (!/^[A-Z]+-\d{2}$/.test(pasillo)) return { ok: false, mensaje: "Pasillo inválido (ej. DA-04)." };
+  const { error } = await s.from("uca_capacidad").upsert({ ...f, pasillo, actualizado: new Date().toISOString() });
+  if (error) return { ok: false, mensaje: error.message.includes("row-level") ? "Sin permiso para editar la UCA." : error.message };
+  revalidatePath("/inventario/uca");
+  return { ok: true, mensaje: "" };
+}
+export async function quitarCapacidad(pasillo: string, cara: string) {
+  const s = await createClient();
+  const { error } = await s.from("uca_capacidad").delete().match({ pasillo, cara });
+  revalidatePath("/inventario/uca");
+  return error ? { ok: false, mensaje: error.message } : { ok: true, mensaje: "" };
+}

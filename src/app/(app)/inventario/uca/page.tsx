@@ -8,6 +8,8 @@ import { Rack } from "./Rack";
 import { Planta } from "./Planta";
 import { NoUtilizados } from "./NoUtilizados";
 import { Exportar } from "./Exportar";
+import { Capacidad } from "./Capacidad";
+import type { FilaCap } from "./actions";
 
 export const dynamic = "force-dynamic";
 type F = { k: string; a?: string; pos: number; oc: number; u?: number; pas?: number; p12?: number; o12?: number; p18?: number; o18?: number };
@@ -23,6 +25,7 @@ export default async function Uca({ searchParams }: { searchParams: Promise<{ ar
   const { nivel } = await obtenerPermisos();
   const { data } = await s.rpc("uca_dash", { p_area: sp.area || null, p_altura: sp.altura || null, p_nivel: sp.nivel ? Number(sp.nivel) : null, p_pasillo: sp.pasillo || null, p_bahia: sp.bahia ? Number(sp.bahia) : null });
   const d = data as D | null;
+  const { data: cap } = await s.rpc("uca_por_pasillo");
   const { data: dp } = sp.pasillo || sp.bahia ? await s.rpc("uca_dash", { p_area: sp.area || null, p_altura: sp.altura || null, p_nivel: sp.nivel ? Number(sp.nivel) : null, p_pasillo: null, p_bahia: null }) : { data };
   const { data: dt } = sp.area || sp.altura || sp.nivel || sp.pasillo || sp.bahia ? await s.rpc("uca_dash", { p_area: null, p_altura: null, p_nivel: null, p_pasillo: null, p_bahia: null }) : { data };
   const todos = ((dt as D | null)?.pasillos ?? []).filter((x) => x.pos).map((x) => ({ k: x.k, a: x.a ?? "", pos: x.pos, oc: x.oc }));
@@ -37,6 +40,7 @@ export default async function Uca({ searchParams }: { searchParams: Promise<{ ar
         <p className="text-sm text-suave">Reserva DA / CA / BA · 1 ubicación = 1 paleta · UCA = ocupadas ÷ posiciones · {d?.corte ? `WMS al ${new Date(d.corte).toLocaleString("es-PE", { timeZone: "America/Lima", dateStyle: "short", timeStyle: "short" })}` : "sin stock cargado"}</p></header>
       {puede && <CargarUca hayMaestro={!!d?.posiciones} />}
       {!!d?.posiciones && <div className="-mt-2 flex justify-end"><Exportar corte={d.corte} /></div>}
+      <Capacidad filas={(cap ?? []) as FilaCap[]} puede={puede} />
       {!d?.posiciones ? <p className="rounded-xl bg-tarjeta p-6 text-sm text-suave">Carga el maestro de posiciones para empezar.</p> : (<>
         <form className="flex flex-wrap items-end gap-2 rounded-xl bg-tarjeta p-3">
           <label className="flex flex-col gap-1 text-xs text-suave">Área<select name="area" defaultValue={sp.area ?? ""} className={sel}><option value="">Todas</option>{(d.opciones.areas ?? []).sort().map((a) => <option key={a}>{a}</option>)}</select></label>
