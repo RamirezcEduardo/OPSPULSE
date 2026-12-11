@@ -12,16 +12,19 @@ const pc = (o: number, c: number) => (c ? (o / c) * 100 : null);
 type Ed = { capacidad: string; manual: string; a120: string; a180: string };
 type K = "capacidad" | "ocupadas" | "ocupadas_wms" | "unidades" | "oc_120" | "oc_180" | "ubis_120" | "ubis_180";
 /** Suma; para las alturas manuales devuelve null si alguna cara no tiene dato */
-const sm = (xs: FilaCap[], c: K) => (xs.some((x) => x[c] == null) ? null : xs.reduce((t, x) => t + Number(x[c]), 0));
+const sm = (xs: FilaCap[], c: K) => (xs.some((x) => x[c] == null && x.capacidad > 0) ? null : xs.reduce((t, x) => t + Number(x[c]), 0));
 
 function Uca({ o, c }: { o: number; c: number }) {
   const p = pc(o, c);
   return <span className="flex items-center justify-end gap-2"><i className="block h-2 w-16 overflow-hidden rounded bg-fondo"><i className={`block h-full ${bar(p)}`} style={{ width: `${Math.min(100, p ?? 0)}%` }} /></i><b className={color(p)}>{p == null ? "—" : `${p.toFixed(2)}%`}</b></span>;
 }
-function Alt({ a, b, cap }: { a: number | null; b: number | null; cap: number }) {
+function Alt({ a, b, cap, oa, ob }: { a: number | null; b: number | null; cap: number; oa: number | null; ob: number | null }) {
   const mal = a != null && b != null && a + b !== cap;
-  return (<><td className={`px-2 py-1.5 ${a == null ? "text-suave" : "font-semibold text-violet-700 dark:text-violet-400"}`}>{a == null ? "—" : fmtNum(a)}</td>
-    <td className={`px-2 py-1.5 ${b == null ? "text-suave" : "font-semibold text-violet-700 dark:text-violet-400"}`}>{b == null ? "—" : fmtNum(b)}{mal && <span title="1.20 + 1.80 no suma la capacidad" className="ml-1 text-amber-600">⚠</span>}</td></>);
+  const celda = (u: number | null, o: number | null, aviso?: boolean) => (
+    <td className="px-2 py-1.5">{u == null ? <span className="text-suave">—</span> : <span className="inline-flex flex-col items-end leading-tight">
+      <b className="text-violet-700 dark:text-violet-400">{fmtNum(u)}{aviso && <span title="1.20 + 1.80 no suma la capacidad" className="ml-1 text-amber-600">⚠</span>}</b>
+      {o != null && u > 0 && <small className="text-[11px] text-suave"><span className="font-semibold text-green-700 dark:text-green-400">{fmtNum(Math.max(u - o, 0))}</span> libres{o > u && <span className="text-red-600"> · +{fmtNum(o - u)}</span>}</small>}</span>}</td>);
+  return (<>{celda(a, oa)}{celda(b, ob, mal)}</>);
 }
 
 /** UCA por pasillo y cara con la capacidad sincerada. Ocupadas = WMS, o el valor manual si se ingresa. */
@@ -70,14 +73,14 @@ export function Capacidad({ filas, puede }: { filas: FilaCap[]; puede: boolean }
             <i className="mt-2 block h-1.5 overflow-hidden rounded bg-fondo"><i className={`block h-full ${bar(u)}`} style={{ width: `${Math.min(100, u ?? 0)}%` }} /></i>
           </div>); })}
       </div>
-      <p className="mt-1 text-xs text-suave">Ocupadas por altura según el WMS (altura de cada ubicación en el maestro); no incluye las ocupadas ingresadas a mano.</p>
+      <p className="mt-1 text-xs text-suave">Ocupadas por altura: stock del WMS con la altura sincerada de cada tramo (o la del maestro donde no hay dato); no incluye las ocupadas ingresadas a mano. Bajo cada altura de la tabla verás cuántas quedan libres.</p>
       <div className="mt-3 overflow-x-auto"><table className="w-full min-w-[980px] text-sm tabular-nums">
         <thead><tr>{["Pasillo", "Cara", "Capacidad", "Ubis 1.20 m", "Ubis 1.80 m", "Ocupadas WMS", "Ocupadas", "Libres", "UCA", "Unidades", ""].map((h, i) => <th key={h + i} className={`${th} ${i < 2 ? "text-left" : "text-right"}`}>{h}</th>)}</tr></thead>
         <tbody>{areas.map((a) => {
           const xs = filas.filter((f) => f.area === a), cap = sm(xs, "capacidad") ?? 0, oc = sm(xs, "ocupadas") ?? 0;
           const pas = [...new Set(xs.map((x) => x.pasillo))];
           return [
-            <tr key={a} className="bg-grafito/10 text-right font-bold"><td className="px-2 py-1.5 text-left" colSpan={2}>{a}</td><td className="px-2 py-1.5">{fmtNum(cap)}</td><Alt a={sm(xs, "ubis_120")} b={sm(xs, "ubis_180")} cap={cap} /><td /><td className="px-2 py-1.5">{fmtNum(oc)}</td>
+            <tr key={a} className="bg-grafito/10 text-right font-bold"><td className="px-2 py-1.5 text-left" colSpan={2}>{a}</td><td className="px-2 py-1.5">{fmtNum(cap)}</td><Alt a={sm(xs, "ubis_120")} b={sm(xs, "ubis_180")} cap={cap} oa={sm(xs, "oc_120")} ob={sm(xs, "oc_180")} /><td /><td className="px-2 py-1.5">{fmtNum(oc)}</td>
               <td className="px-2 py-1.5 text-green-700 dark:text-green-400">{fmtNum(cap - oc)}</td><td className="px-2 py-1.5"><Uca o={oc} c={cap} /></td><td /><td /></tr>,
             ...pas.flatMap((ps) => {
               const cs = xs.filter((x) => x.pasillo === ps), c1 = sm(cs, "capacidad") ?? 0, o1 = sm(cs, "ocupadas") ?? 0, ab = abiertos.has(ps);
@@ -85,7 +88,7 @@ export function Capacidad({ filas, puede }: { filas: FilaCap[]; puede: boolean }
                 <tr key={ps} onClick={() => toggle(ps)} className="cursor-pointer border-b border-borde text-right hover:bg-marca/5">
                   <td className="px-2 py-1.5 text-left font-bold"><ChevronRight size={14} className={`mr-1 inline text-suave transition-transform ${ab ? "rotate-90" : ""}`} />{ps}</td>
                   <td className="px-2 py-1.5 text-left text-xs text-suave">{cs.map((x) => x.cara).join(" · ")}</td>
-                  <td className="px-2 py-1.5">{fmtNum(c1)}</td><Alt a={sm(cs, "ubis_120")} b={sm(cs, "ubis_180")} cap={c1} />
+                  <td className="px-2 py-1.5">{fmtNum(c1)}</td><Alt a={sm(cs, "ubis_120")} b={sm(cs, "ubis_180")} cap={c1} oa={sm(cs, "oc_120")} ob={sm(cs, "oc_180")} />
                   <td className="px-2 py-1.5 text-suave">{fmtNum(sm(cs, "ocupadas_wms") ?? 0)}</td><td className="px-2 py-1.5 font-semibold">{fmtNum(o1)}</td>
                   <td className="px-2 py-1.5 text-green-700 dark:text-green-400">{fmtNum(c1 - o1)}</td><td className="px-2 py-1.5"><Uca o={o1} c={c1} /></td>
                   <td className="px-2 py-1.5 text-suave">{fmtNum(sm(cs, "unidades") ?? 0)}</td><td /></tr>,
@@ -94,7 +97,7 @@ export function Capacidad({ filas, puede }: { filas: FilaCap[]; puede: boolean }
                     <td className="py-1.5 pl-8 pr-2 text-left text-suave">{f.pasillo}</td><td className="px-2 py-1.5 text-left text-xs">{f.cara}</td>
                     <td className="px-2 py-1.5">{e ? campo(f, e, "capacidad", "Capacidad") : fmtNum(f.capacidad)}</td>
                     {e ? <><td className="px-2 py-1.5">{campo(f, e, "a120", "Ubicaciones de 1.20 m", "—")}</td><td className="px-2 py-1.5">{campo(f, e, "a180", "Ubicaciones de 1.80 m", "—")}</td></>
-                      : <Alt a={f.ubis_120} b={f.ubis_180} cap={f.capacidad} />}
+                      : <Alt a={f.ubis_120} b={f.ubis_180} cap={f.capacidad} oa={f.oc_120} ob={f.oc_180} />}
                     <td className="px-2 py-1.5 text-suave">{fmtNum(f.ocupadas_wms)}</td>
                     <td className="px-2 py-1.5 font-semibold">{e ? campo(f, e, "manual", "Ocupadas", String(f.ocupadas_wms))
                       : <span className={f.ocupadas_manual == null ? "" : "text-blue-700"} title={f.ocupadas_manual == null ? "Según WMS" : "Ingresado manualmente"}>{fmtNum(f.ocupadas)}{f.ocupadas_manual != null && <sup className="ml-0.5 text-[10px]">M</sup>}</span>}</td>
