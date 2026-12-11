@@ -16,7 +16,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
-.in{max-width:1240px;margin:auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1680px;margin:auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 a{color:inherit}
 .btn{display:inline-flex;align-items:center;justify-content:center;height:46px;padding:0 20px;border-radius:10px;font-weight:600;text-decoration:none;white-space:nowrap}
 .pri{background:var(--marca);color:#fff}.pri:hover{background:var(--marca2)}
@@ -42,7 +42,7 @@ h1 .sub{background:linear-gradient(90deg,#fff 0%,#ffb13b 40%,#fff 80%) 0/250% 10
 .mini{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:10px;margin-top:10px}
 .panel{background:#0f151e;border-radius:10px;padding:10px 12px;color:#9aa4b2;font-size:12px}
 .panel b{color:#fff;font-size:13px}
-.linea{width:100%;height:92px;display:block}
+.linea{width:100%;height:clamp(92px,12vh,150px);display:block}
 .linea .l{stroke-dasharray:600;stroke-dashoffset:600;animation:dibuja 2.2s .6s ease-out forwards}
 .gauge{display:grid;place-items:center;position:relative}
 .gauge svg{width:100%;max-width:120px;transform:rotate(-90deg)}
@@ -58,14 +58,15 @@ h1 .sub{background:linear-gradient(90deg,#fff 0%,#ffb13b 40%,#fff 80%) 0/250% 10
 .links{display:flex;gap:22px;margin-left:auto;font-size:15px}.links a{text-decoration:none;opacity:.85}.links a:hover{opacity:1}
 nav .btn{height:38px;font-size:14px}
 .hero{background:var(--tinta);color:#fff;margin-top:-72px;padding-top:72px}
-.hero .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:48px;align-items:center;padding-block:56px 72px}
-h1{font:800 clamp(40px,5.4vw,68px)/1.02 "Sofia Sans Condensed",sans-serif;letter-spacing:-.01em;margin:0 0 18px}
-.hero p{font-size:18px;color:#c7ced8;margin:0 0 28px;max-width:34em}
+.hero .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:clamp(32px,4vw,72px);align-items:center;padding-block:clamp(40px,6vh,80px) clamp(48px,7vh,96px);min-height:calc(100svh - 72px)}
+h1{font:800 clamp(40px,4.6vw,88px)/1.02 "Sofia Sans Condensed",sans-serif;letter-spacing:-.01em;margin:0 0 18px}
+.hero p{font-size:clamp(17px,1.15vw,20px);color:#c7ced8;margin:0 0 28px;max-width:34em}
 .pill{display:inline-block;font-size:13px;font-weight:600;color:#ffb877;background:#ea6a0a22;border:1px solid #ea6a0a55;padding:5px 12px;border-radius:99px;margin-bottom:18px}
 .micro{font-size:13px!important;color:#8a94a3!important;margin:12px 0 0!important}
 .dolor{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.dolor div{border-radius:14px;padding:20px;background:var(--sup);border:1px solid var(--borde)}.dolor s{display:block;color:var(--suave);text-decoration-color:var(--rojo);text-decoration-thickness:2px;margin-bottom:8px}.dolor b{display:flex;gap:8px;align-items:flex-start;font-size:17px}.dolor b::before{content:"→";color:var(--marca)}
 @media(max-width:900px){.dolor{grid-template-columns:1fr}}
-.cadena{background:#121a26;border-top:1px solid #1f2937}.cadena svg{display:block;width:100%;height:auto;max-height:130px}
+.cadena{background:#121a26;border-top:1px solid #1f2937}
+@media(max-width:600px){.cadena svg{display:none}.cadena .in::before{content:"Compras → Comercio exterior → Producción → Almacén → Distribución → Cliente";display:block;padding:16px 0;color:#c7ced8;font-weight:600;font-size:15px;line-height:1.7;text-align:center}}.cadena svg{display:block;width:100%;height:auto;max-height:130px}
 .calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;background:var(--tinta);color:#fff;border-radius:18px;padding:clamp(20px,3vw,36px)}
 .calc h2{color:#fff}.calc .lead{color:#aeb7c4}
 .rg{display:grid;gap:18px}.rg label{font-weight:600;color:#dbe1e8}.rg output{float:right;color:#ffb877;font-weight:700}
@@ -82,15 +83,15 @@ input[type=range]{width:100%;accent-color:#ea6a0a;height:28px;padding:0;border:0
 .wa{position:fixed;right:max(18px,env(safe-area-inset-right,0px));bottom:max(18px,env(safe-area-inset-bottom,0px));z-index:9;display:flex;align-items:center;gap:10px;background:#25d366;color:#fff;font-weight:700;text-decoration:none;border-radius:99px;padding:12px 18px 12px 14px;box-shadow:0 10px 30px -8px #25d36699;animation:wa 2.6s 3s ease-in-out infinite}
 .wa svg{width:26px;height:26px}@keyframes wa{0%,100%{transform:none}8%{transform:translateY(-5px)}16%{transform:none}}
 @media(max-width:900px){.calc{grid-template-columns:1fr}.seg{grid-template-columns:1fr 1fr}}
-@media(max-width:600px){.seg{grid-template-columns:1fr}.wa span{display:none}.wa{padding:14px}}
+@media(max-width:600px){.plantas{grid-template-columns:1fr 1fr}.pl:last-child{grid-column:1/-1}.mapa header{flex-direction:column;gap:2px}.hero .in{min-height:0;padding-block:28px 44px}.hero .cifras{grid-template-columns:1fr;gap:14px}.ctas .btn{width:100%}.plantas{gap:6px}.pl{padding:8px 6px 0}.mini{grid-template-columns:1fr 110px}.logosvg{height:42px}nav .in{gap:10px}.links{gap:10px}.calc{padding:18px}.res .big{font-size:42px}.seg{grid-template-columns:1fr}.wa span{display:none}.wa{padding:14px}}
 .ctas{display:flex;gap:12px;flex-wrap:wrap}
-.cifras{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:34px;flex-wrap:wrap}.cifras b{display:block;font:800 23px/1.1 "Sofia Sans Condensed",sans-serif;color:var(--marca2)}.cifras span{font-size:13px;color:#9aa4b2}
+.cifras{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:34px;flex-wrap:wrap}.cifras b{display:block;font:800 23px/1.1 "Sofia Sans Condensed",sans-serif;color:var(--marca2)}.cifras span{display:block;margin-top:6px;font-size:13.5px;line-height:1.4;color:#9aa4b2}
 .mapa{background:#151d29;border:1px solid #263142;border-radius:16px;padding:18px}
 .mapa header{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:#9aa4b2;margin-bottom:12px}.mapa header b{color:#fff;font-size:15px}
 .plantas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .pl{background:#0f151e;border-radius:10px;padding:10px 10px 0}
 .pl h4{margin:0 0 8px;font-size:13px;display:flex;justify-content:space-between}.pl h4 em{font-style:normal;color:#9aa4b2;font-weight:500}
-.cols{display:flex;gap:4px;align-items:flex-end;height:150px}
+.cols{display:flex;gap:4px;align-items:flex-end;height:clamp(150px,22vh,260px)}
 .col{flex:1;border-radius:4px 4px 0 0;position:relative;transition:height .6s}
 .col small{position:absolute;bottom:-18px;left:0;right:0;text-align:center;font-size:10px;color:#9aa4b2}
 .pasillo{height:26px;border-top:3px solid var(--amb);margin-top:22px;font-size:9.5px;letter-spacing:.06em;color:#76808e;text-align:center;padding-top:5px}
@@ -139,7 +140,7 @@ footer{background:var(--tinta);color:#9aa4b2;font-size:14px}footer .in{display:f
     <p class="entra" style="animation-delay:.15s">OpsPulse une compras, producción, almacén y distribución en un solo lugar. Funciona con el ERP que ya usas, sea cual sea: convierte sus reportes en tableros listos cada hora, para que tu equipo deje el Excel y vuelva a donde importa: la operación.</p>
     <div class="ctas entra" style="animation-delay:.3s"><a class="btn pri" href="#cotizar">Agenda una demo gratis</a><a class="btn sec" href="/login">Ya tengo cuenta · Iniciar sesión</a></div>
     <p class="micro entra" style="animation-delay:.35s">Demo con tus propios datos · sin compromiso · respuesta en 24 h</p>
-    <div class="cifras entra" style="animation-delay:.45s"><div><b>Reportería automática</b><span>tus reportes se cargan solos, sin Excel</span></div><div><b>Toda la cadena</b><span>de la orden de compra<br>a la entrega al cliente</span></div><div><b>Alertas a tiempo</b><span>sabes qué se va a romper<br>antes de que pase</span></div></div>
+    <div class="cifras entra" style="animation-delay:.45s"><div><b>Reportería automática</b><span>tus reportes se cargan solos, sin Excel</span></div><div><b>Toda la cadena</b><span>de la orden de compra a la entrega al cliente</span></div><div><b>Alertas a tiempo</b><span>sabes qué se va a romper antes de que pase</span></div></div>
   </div>
   <div class="mapa entra" style="animation-delay:.25s"><header><b>Mapa de planta · UCA por pasillo</b><span>actualizado hace 4 min</span></header>
     <div class="plantas" id="pl"></div>
