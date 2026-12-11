@@ -9,6 +9,8 @@ export type Item = { href: string; label: string; beta?: boolean; cliente?: bool
 export const GRUPOS: { titulo: string; items: Item[] }[] = [
   { titulo: "Torre de control", items: [
     { href: "/beta/torre", label: "Tablero ejecutivo", beta: true },
+    { href: "/beta/alertas", label: "Alertas inteligentes", beta: true },
+    { href: "/beta/trazabilidad", label: "Trazabilidad punta a punta", beta: true },
   ] },
   { titulo: "Planificación", items: [
     { href: "/beta/planificacion", label: "Demanda y S&OP", beta: true },
@@ -40,6 +42,7 @@ export const GRUPOS: { titulo: string; items: Item[] }[] = [
     { href: "/operaciones/reabasto", label: "Reabasto" },
     { href: "/operaciones/picking", label: "Picking" },
     { href: "/beta/personal", label: "Personal y asistencia", beta: true },
+    { href: "/beta/movil", label: "App móvil de operación", beta: true },
   ] },
   { titulo: "Búsqueda de incidencias", items: [
     { href: "/busqueda/resumen", label: "Resumen" },
@@ -51,6 +54,7 @@ export const GRUPOS: { titulo: string; items: Item[] }[] = [
   { titulo: "Distribución", items: [
     { href: "/operaciones/despacho", label: "Despacho" },
     { href: "/beta/otif", label: "OTIF y transporte", beta: true },
+    { href: "/beta/flota", label: "Gestión de flota", beta: true },
   ] },
   { titulo: "Logística inversa", items: [
     { href: "/beta/devoluciones", label: "Devoluciones y canjes", beta: true },
@@ -58,6 +62,9 @@ export const GRUPOS: { titulo: string; items: Item[] }[] = [
   { titulo: "Control y finanzas", items: [
     { href: "/beta/lectura-ia", label: "Carga inteligente (IA)", beta: true },
     { href: "/beta/facturacion", label: "Facturación 3PL", beta: true },
+    { href: "/beta/portal", label: "Portal del cliente", beta: true },
+    { href: "/beta/calidad", label: "Calidad y BPA / BPD", beta: true },
+    { href: "/beta/integraciones", label: "Integraciones", beta: true },
     { href: "/cargas", label: "Cargas y correcciones" },
   ] },
 ];

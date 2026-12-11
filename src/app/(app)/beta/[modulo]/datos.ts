@@ -131,6 +131,80 @@ export const BETAS: Record<string, Beta> = {
       { t: "Confirmado y guardado", f: "—", d: "Recepción + documento original enlazado", ok: null }] },
     datos: ["Documentos en PDF, foto o XML electrónico SUNAT (guía, factura)", "Maestro de productos y proveedores", "OC y ASN para el cruce"],
     beneficios: ["Cero digitación: solo revisar y confirmar", "Diferencias detectadas antes de cargar", "Documento original siempre a un clic (trazabilidad)", "El XML de SUNAT se lee exacto y sin costo"] },
+  flota: {
+    titulo: "Gestión de flota", etapa: "Distribución",
+    problema: "Vehículos, choferes, documentos, mantenimiento y combustible en un solo lugar, con alertas antes de que algo venza o falle.",
+    kpis: [{ t: "Vehículos operativos", v: "22 / 25", s: "2 en taller · 1 sin SOAT", e: "alerta" }, { t: "Documentos por vencer", v: "5", s: "próximos 30 días", e: "alerta" },
+      { t: "Rendimiento promedio", v: "28.4 km/gal", s: "meta 30", e: "alerta" }, { t: "Costo por km", v: "S/ 2.18", s: "-3% vs mes pasado", e: "ok" }, { t: "Checklists de salida hoy", v: "19 / 22", s: "3 sin registrar", e: "alerta" }],
+    barras: { titulo: "Costo mensual por vehículo (S/)", soles: true, datos: [["ABC-123 · Furgón 4T", 8420], ["DEF-456 · Furgón 4T", 7980], ["GHI-789 · Camión 8T", 12350], ["JKL-012 · Furgón 2T", 5210], ["MNO-345 · Camión 8T", 11870]] },
+    tabla: { titulo: "Documentos y mantenimientos", cols: ["Vehículo", "Chofer", "Concepto", "Vence / toca", "Días", "Estado"], estadoCol: 5, filas: [
+      ["GHI-789", "Chofer 3", "SOAT", "08/12/2026", "-3", "Crítico"], ["ABC-123", "Chofer 1", "Revisión técnica", "28/12/2026", "17", "En curso"],
+      ["MNO-345", "Chofer 5", "Mantenimiento 50,000 km", "a 1,200 km", "—", "En curso"], ["DEF-456", "Chofer 2", "Licencia A-IIb", "15/03/2027", "94", "Atendido"]] },
+    traza: { titulo: "Viaje V-1206 · camión GHI-789", pasos: [
+      { t: "Checklist de salida", f: "05:40", d: "Llantas, luces, extintor · 4 fotos", ok: true }, { t: "Carga", f: "06:10", d: "312 bultos · 4 locales · 6.8 t", ok: true },
+      { t: "En ruta", f: "06:55", d: "GPS · 142 km planificados", ok: true }, { t: "Entregas", f: "—", d: "1 de 4 con prueba de entrega", ok: null }, { t: "Retorno y combustible", f: "—", d: "Registro de galones y km", ok: null }] },
+    datos: ["Maestro de vehículos y choferes", "Fechas de SOAT, revisión técnica, licencias, MTC", "Mantenimientos y consumos de combustible", "Viajes (ya: despachos por viaje)"],
+    beneficios: ["Ningún vehículo sale con documentos vencidos", "Mantenimiento a tiempo, menos paradas", "Costo real por km, viaje y cliente"] },
+  portal: {
+    titulo: "Portal del cliente", etapa: "Control y finanzas",
+    problema: "Cada cliente entra con su usuario y ve solo lo suyo: inventario, pedidos, indicadores y reportes, con su logo. Sin pedir reportes por correo.",
+    kpis: [{ t: "Inventario del cliente", v: "S/ 4.82 M", s: "12,480 SKU · 8,138 paletas", e: "ok" }, { t: "Pedidos hoy", v: "1,284", s: "79.4% despachado", e: "ok" },
+      { t: "OTIF del mes", v: "96.10%", s: "meta 97%", e: "alerta" }, { t: "Exactitud de inventario", v: "99.30%", s: "ERU reserva", e: "ok" }, { t: "Tickets abiertos", v: "3", s: "1 vence hoy", e: "alerta" }],
+    linea: { titulo: "Indicadores del servicio (%)", series: ["OTIF", "Exactitud inventario", "Pedidos a tiempo"], datos: sem.map((x, i) => ({ x, OTIF: [95.2, 96.0, 96.4, 95.8, 96.3, 96.1][i], "Exactitud inventario": [99.1, 99.2, 99.4, 99.3, 99.3, 99.3][i], "Pedidos a tiempo": [97.0, 97.6, 98.1, 97.4, 97.9, 98.0][i] })) },
+    tabla: { titulo: "Tickets del cliente", cols: ["Ticket", "Tema", "Abierto", "Responsable", "SLA", "Estado"], estadoCol: 5, filas: [
+      ["TK-1042", "Faltante en pedido P1501", "09/12", "Despacho", "Vence hoy", "Crítico"], ["TK-1038", "Reporte de vencimientos", "08/12", "Inventario", "1 día", "En curso"], ["TK-1031", "Ajuste de stock SKU 829980", "05/12", "Control inventario", "Cerrado", "Atendido"]] },
+    datos: ["Usuarios del cliente (ya: Configuración → Clientes)", "Los indicadores que ya calcula OpsPulse", "Logo y colores del cliente"],
+    beneficios: ["Transparencia total: el cliente ve su operación en vivo", "Menos correos y reportes manuales", "Reporte semanal automático por correo"] },
+  movil: {
+    titulo: "App móvil de operación", etapa: "Operación interna",
+    problema: "El personal registra todo desde el celular: recepción con foto de guía, conteos, incidencias, 5S, checklist de flota y prueba de entrega con firma. Funciona sin señal.",
+    kpis: [{ t: "Registros hoy", v: "642", s: "desde 38 celulares", e: "ok" }, { t: "Sin conexión (pendientes)", v: "12", s: "se suben al volver la señal", e: "alerta" },
+      { t: "Tiempo por registro", v: "35 s", s: "antes ~3 min en papel", e: "ok" }, { t: "Fotos adjuntas", v: "1,108", s: "evidencia por registro", e: "ok" }],
+    barras: { titulo: "Registros por tipo (hoy)", datos: [["Conteos", 214], ["Recepción", 96], ["Incidencias", 41], ["5S", 18], ["Checklist flota", 22], ["Prueba de entrega", 251]] },
+    tabla: { titulo: "Últimos registros", cols: ["Hora", "Usuario", "Tipo", "Detalle", "Estado"], estadoCol: 4, filas: [
+      ["08:42", "Auditor 2", "Conteo", "DA-04-12-30-01 · 240 und", "Atendido"], ["08:40", "Chofer 3", "Prueba de entrega", "Local MFA 120 · firma + foto", "Atendido"], ["08:37", "Recepción 1", "Guía de remisión", "EG07-004581 · sin señal", "En curso"]] },
+    datos: ["Usuarios y permisos (ya en OpsPulse)", "Celulares Android o iPhone del personal"],
+    beneficios: ["Cero papel y cero digitación posterior", "Evidencia con foto, hora y usuario", "Trabaja en zonas sin cobertura"] },
+  alertas: {
+    titulo: "Alertas inteligentes", etapa: "Torre de control",
+    problema: "La app avisa al responsable por WhatsApp o correo cuando algo se sale de rango, antes de que sea un problema.",
+    kpis: [{ t: "Alertas enviadas (semana)", v: "148", s: "WhatsApp 92 · correo 56", e: "ok" }, { t: "Atendidas a tiempo", v: "91.20%", s: "dentro del SLA", e: "ok" }, { t: "Reglas activas", v: "24", s: "por cliente y área", e: "ok" }],
+    barras: { titulo: "Alertas por tipo (semana)", datos: [["Bolsa cerca de tolerancia", 6], ["ERU bajo meta", 21], ["Pedido en riesgo", 38], ["Documento de flota por vencer", 12], ["Contenedor por vencer días libres", 4], ["Lote por vencer", 67]] },
+    tabla: { titulo: "Reglas configuradas", cols: ["Regla", "Condición", "Avisa a", "Canal", "Estado"], estadoCol: 4, filas: [
+      ["Bolsa del trimestre", "uso de tolerancia ≥ 80%", "Jefe de inventario", "WhatsApp", "Atendido"], ["ERU diario por área", "< 95%", "Supervisor del área", "Correo", "Atendido"],
+      ["Cierre de picking", "cierre estimado > 22:00", "Supervisor de turno", "WhatsApp", "En curso"], ["SOAT / revisión técnica", "vence en ≤ 15 días", "Jefe de flota", "WhatsApp", "Atendido"]] },
+    datos: ["Indicadores de OpsPulse", "Teléfono o correo de cada responsable"],
+    beneficios: ["Reaccionar a tiempo, no al final del mes", "Cada alerta llega a quien debe actuar", "Historial de cuánto tardó cada respuesta"] },
+  trazabilidad: {
+    titulo: "Trazabilidad de punta a punta", etapa: "Torre de control",
+    problema: "Buscas un SKU, lote, LPN, OC o guía y ves todo su recorrido por la cadena, con cada documento adjunto.",
+    kpis: [{ t: "Eventos registrados (mes)", v: "1.9 M", s: "recepción → entrega", e: "ok" }, { t: "Recall simulado", v: "4 min", s: "lote ubicado y clientes notificados", e: "ok" }, { t: "Documentos enlazados", v: "12,410", s: "guías, facturas, BL, POD", e: "ok" }],
+    tabla: { titulo: "Búsqueda: lote L2401 · SENSIBIO H2O 250ML", cols: ["Fecha", "Evento", "Dónde", "Cantidad", "Documento", "Estado"], estadoCol: 5, filas: [
+      ["02/10", "OC emitida", "Compras", "12,000 und", "OC 4500140", "Atendido"], ["06/12", "Arribo y levante", "Callao", "12,000 und", "DAM · BL COSU6643921", "Atendido"],
+      ["12/12", "Recepción", "CD11 · muelle 3", "11,998 und (−2)", "Guía EG07-004581", "En curso"], ["13/12", "Ubicación", "DA-03-12-40-01", "1,240 und", "LPN LPB1000447…", "Atendido"], ["15/12", "Despacho", "Local MFA 120", "48 und", "POD firmada", "Atendido"]] },
+    traza: { titulo: "Recorrido del lote L2401", pasos: [
+      { t: "Compra", f: "02/10", d: "OC 4500140", ok: true }, { t: "Importación", f: "06/12", d: "Callao · canal naranja", ok: true }, { t: "Recepción", f: "12/12", d: "−2 und vs guía", ok: false },
+      { t: "Almacén", f: "13/12", d: "3 posiciones en DA", ok: true }, { t: "Despacho", f: "15/12", d: "18 locales", ok: true }, { t: "Entrega", f: "16/12", d: "POD con foto", ok: true }] },
+    datos: ["Movimientos que ya registra OpsPulse (recepción, ubicación, picking, despacho)", "Documentos de compras, comercio exterior y entregas"],
+    beneficios: ["Responder a un reclamo en minutos", "Recall rápido por lote", "Auditorías con evidencia a un clic"] },
+  calidad: {
+    titulo: "Calidad y BPA / BPD", etapa: "Control y finanzas",
+    problema: "Checklists de Buenas Prácticas de Almacenamiento y Distribución, auditorías internas, no conformidades y planes de acción. Clave para clientes farma y salud.",
+    kpis: [{ t: "Cumplimiento BPA", v: "94.50%", s: "última auditoría interna", e: "alerta" }, { t: "No conformidades abiertas", v: "7", s: "2 críticas", e: "mal" }, { t: "Temperatura cámara fría", v: "2.1–7.6 °C", s: "dentro de rango 2–8 °C", e: "ok" }, { t: "Capacitaciones al día", v: "88%", s: "del personal", e: "alerta" }],
+    barras: { titulo: "Cumplimiento por capítulo BPA (%)", pct: true, datos: [["Recepción", 97], ["Almacenamiento", 92], ["Cadena de frío", 99], ["Despacho", 95], ["Documentación", 89]] },
+    tabla: { titulo: "No conformidades", cols: ["Código", "Hallazgo", "Área", "Plazo", "Estado"], estadoCol: 4, filas: [
+      ["NC-031", "Registro de temperatura incompleto (turno noche)", "Cámara fría", "13/12", "Crítico"], ["NC-029", "Producto en piso fuera de pallet", "Recepción", "18/12", "En curso"], ["NC-024", "Rotulado de cuarentena ausente", "Almacén", "05/12", "Atendido"]] },
+    datos: ["Checklist BPA/BPD del cliente o normativa DIGEMID", "Registros de temperatura", "Capacitaciones del personal"],
+    beneficios: ["Llegar preparado a inspecciones", "Planes de acción con responsable y fecha", "Evidencia para certificaciones"] },
+  integraciones: {
+    titulo: "Integraciones", etapa: "Control y finanzas",
+    problema: "OpsPulse se conecta con los sistemas del cliente y de terceros para que los datos lleguen solos, sin subir archivos.",
+    kpis: [{ t: "Conectores activos", v: "6", s: "WMS, ERP, SUNAT, correo", e: "ok" }, { t: "Cargas automáticas hoy", v: "38", s: "0 con error", e: "ok" }, { t: "Última sincronización", v: "hace 4 min", s: "DATA PICKING por correo", e: "ok" }],
+    tabla: { titulo: "Conectores", cols: ["Sistema", "Qué trae", "Frecuencia", "Último", "Estado"], estadoCol: 4, filas: [
+      ["WMS (correo programado)", "Data picking", "Cada hora", "11/12 08:02", "Atendido"], ["WMS (archivo)", "ERU, stock de reserva, reabasto", "Diario", "11/12 07:30", "Atendido"],
+      ["SUNAT", "RUC, guías y facturas electrónicas (XML)", "En línea", "11/12 08:10", "Atendido"], ["ERP del cliente (SAP / Oracle)", "Órdenes de compra y pedidos", "Cada 15 min", "—", "En curso"], ["Naviera / agente de aduana", "ETA, BL, DAM, levante", "Diario", "—", "En curso"]] },
+    datos: ["Accesos o exportes programados de los sistemas del cliente"],
+    beneficios: ["Datos al día sin trabajo manual", "Menos errores de carga", "Se adapta al WMS/ERP que tenga cada cliente"] },
   facturacion: {
     titulo: "Facturación 3PL", etapa: "Control y finanzas",
     problema: "Calcular lo que se cobra a cada cliente por almacenaje, movimientos y servicios, con su respaldo.",
