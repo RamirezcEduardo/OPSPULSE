@@ -13,6 +13,8 @@ export function Rack({ pasillos, inicial }: { pasillos: { k: string; a: string; 
   const cambiarArea = (a: string) => { setArea(a); setPas(pasillos.filter((x) => x.a === a).sort((x, y) => x.k.localeCompare(y.k, "es", { numeric: true }))[0]?.k ?? ""); };
   const [celdas, setCeldas] = useState<Celda[]>([]);
   const [sel, setSel] = useState<Celda | null>(null);
+  const [oculto, setOculto] = useState(false);
+  useEffect(() => { try { setOculto(localStorage.getItem("uca-rack-oculto") === "1"); } catch {} }, []);
   const [p, start] = useTransition();
   useEffect(() => { if (pas) start(async () => { setSel(null); setCeldas(await ucaRack(pas)); }); }, [pas]);
   const bahias = useMemo(() => [...new Set(celdas.map((c) => c.bahia))].sort((a, b) => a - b), [celdas]);
@@ -24,10 +26,13 @@ export function Rack({ pasillos, inicial }: { pasillos: { k: string; a: string; 
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div><h2 className="font-semibold text-marca">Vista del rack · frente del pasillo</h2>
           <p className="text-xs text-suave">Cada cuadro es una posición (paleta). Naranja = ocupada · blanco = libre. Toca una posición para ver su detalle. Esta vista tiene su propio filtro de área; no la afectan los filtros de arriba.</p></div>
+        <div className="flex items-center gap-3">
+        <button onClick={() => { const v = !oculto; setOculto(v); try { localStorage.setItem("uca-rack-oculto", v ? "1" : "0"); } catch {} }} className="h-9 rounded-lg border border-borde px-3 text-sm font-semibold text-suave hover:text-texto">{oculto ? "Mostrar" : "Ocultar"}</button>
         <label className="flex items-center gap-2 text-sm">Área
           <select value={area} onChange={(e) => cambiarArea(e.target.value)} className="h-9 rounded-lg border border-borde bg-tarjeta px-2">
-            {areas.map((a) => <option key={a} value={a}>{a || "Sin área"}</option>)}</select></label>
+            {areas.map((a) => <option key={a} value={a}>{a || "Sin área"}</option>)}</select></label></div>
       </div>
+      <div className={oculto ? "hidden" : ""}>
       {/* Selector rápido de pasillos como mapa */}
       <div className="mb-4 flex flex-wrap gap-1.5">{lista.map((x) => { const u = x.pos ? x.oc / x.pos : 0; return (
         <button key={x.k} onClick={() => setPas(x.k)} title={`${x.k}: ${x.oc}/${x.pos}`}
@@ -72,6 +77,7 @@ export function Rack({ pasillos, inicial }: { pasillos: { k: string; a: string; 
             {sel.unidades > 0 && <span className="basis-full">{sel.sku ? <><b className="font-mono">{sel.sku}</b> · {sel.descripcion ?? "sin descripción en el maestro"}{sel.skus > 1 && <span className="text-suave"> (SKU principal; hay {sel.skus} en la posición)</span>}</> : <span className="text-suave">Vuelve a cargar el stock del WMS para ver el producto.</span>}</span>}
           </div>)}
       </>)}
+      </div>
     </section>
   );
 }
