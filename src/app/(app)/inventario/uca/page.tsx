@@ -26,7 +26,12 @@ export default async function Uca({ searchParams }: { searchParams: Promise<{ ar
   const { data: dp } = sp.pasillo || sp.bahia ? await s.rpc("uca_dash", { p_area: sp.area || null, p_altura: sp.altura || null, p_nivel: sp.nivel ? Number(sp.nivel) : null, p_pasillo: null, p_bahia: null }) : { data };
   const { data: dt } = sp.area || sp.altura || sp.nivel || sp.pasillo || sp.bahia ? await s.rpc("uca_dash", { p_area: null, p_altura: null, p_nivel: null, p_pasillo: null, p_bahia: null }) : { data };
   const todos = ((dt as D | null)?.pasillos ?? []).filter((x) => x.pos).map((x) => ({ k: x.k, a: x.a ?? "", pos: x.pos, oc: x.oc }));
-  const plano = ((dp as D | null)?.pasillos ?? []).filter((x) => x.pos);
+  // El mapa de planta usa la capacidad sincerada por pasillo (pestaña «UCA por pasillo»); si un pasillo no está ahí, cae al maestro WMS
+  const { data: cap } = await s.rpc("uca_por_pasillo");
+  const capP = new Map<string, F>();
+  ((cap ?? []) as { area: string; pasillo: string; capacidad: number; ocupadas: number }[]).forEach((c) => { const v = capP.get(c.pasillo) ?? { k: c.pasillo, a: c.area, pos: 0, oc: 0 }; v.pos += Number(c.capacidad); v.oc += Number(c.ocupadas); capP.set(c.pasillo, v); });
+  const wms = ((dp as D | null)?.pasillos ?? []).filter((x) => x.pos);
+  const plano = sp.area || sp.altura || sp.nivel ? wms : [...wms.filter((x) => !capP.has(x.k)), ...[...capP.values()].filter((x) => x.pos)];
   const puede = nivel("/inventario/uca") === "editar";
   const k = d?.kpi ?? { pos: 0, oc: 0, u: 0 };
   const sel = "h-9 rounded-lg border border-borde bg-tarjeta px-2 text-sm text-texto";
