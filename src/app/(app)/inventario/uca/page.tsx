@@ -33,7 +33,10 @@ export default async function Uca({ searchParams }: { searchParams: Promise<{ ar
   const wms = ((dp as D | null)?.pasillos ?? []).filter((x) => x.pos);
   const plano = sp.area || sp.altura || sp.nivel ? wms : [...wms.filter((x) => !capP.has(x.k)), ...[...capP.values()].filter((x) => x.pos)];
   const puede = nivel("/inventario/uca") === "editar";
-  const k = d?.kpi ?? { pos: 0, oc: 0, u: 0 };
+  const k0 = d?.kpi ?? { pos: 0, oc: 0, u: 0 };
+  // Sin filtros, los KPI usan la capacidad sincerada (misma base que la pestaña «UCA por pasillo»)
+  const sinFiltro = !sp.area && !sp.altura && !sp.nivel && !sp.pasillo && !sp.bahia;
+  const k = sinFiltro && capP.size ? { pos: [...capP.values()].reduce((t, x) => t + x.pos, 0), oc: [...capP.values()].reduce((t, x) => t + x.oc, 0), u: k0.u } : k0;
   const sel = "h-9 rounded-lg border border-borde bg-tarjeta px-2 text-sm text-texto";
   const uca = (o?: number, p?: number) => (p ? <span className={`font-semibold ${txt(pct(o ?? 0, p))}`}>{pct(o ?? 0, p).toFixed(2)}%</span> : <span className="text-suave">—</span>);
   return (
