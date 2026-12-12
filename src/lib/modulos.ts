@@ -36,10 +36,10 @@ export const GRUPOS: { titulo: string; items: Item[] }[] = [
     { href: "/inventario/5s", label: "Auditoría 5S" },
     { href: "/inventario/incidencias", label: "Incidencias" },
     { href: "/operaciones/almacen", label: "Auditoría de almacén" },
+    { href: "/operaciones/reabasto", label: "Auditoría de reabasto" },
     { href: "/beta/fefo", label: "Vencimientos y lotes", beta: true },
   ] },
   { titulo: "Operación interna", items: [
-    { href: "/operaciones/reabasto", label: "Reabasto" },
     { href: "/operaciones/picking", label: "Picking" },
     { href: "/beta/personal", label: "Personal y asistencia", beta: true },
     { href: "/beta/movil", label: "App móvil de operación", beta: true },

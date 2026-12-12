@@ -48,7 +48,7 @@ export default async function ReabastoPage({ searchParams }: { searchParams: Pro
   return (
     <div className="flex flex-col gap-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
-        <div><p className="text-sm text-suave">Seguimiento de operaciones</p><h1 className="text-2xl font-extrabold">Auditoría de reabasto</h1></div>
+        <div><p className="text-sm text-suave">Almacén e inventario</p><h1 className="text-2xl font-extrabold">Auditoría de reabasto</h1></div>
         <form className="flex flex-wrap items-end gap-2">
           <label className="flex flex-col gap-1 text-xs text-suave">Desde<input type="date" name="desde" defaultValue={desde} className={inp} /></label>
           <label className="flex flex-col gap-1 text-xs text-suave">Hasta<input type="date" name="hasta" defaultValue={hasta} className={inp} /></label>
