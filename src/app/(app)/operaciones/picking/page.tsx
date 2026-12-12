@@ -38,6 +38,7 @@ function Gauge({ t, a, e, lpn, total, href, on }: { t: string; a: number; e: num
 }
 const Pill = ({ e, a }: { e: number; a: number }) => (a ? <span className="inline-block min-w-[52px] rounded px-1.5 py-0.5 text-center font-bold text-white" style={{ background: sem(pc(e, a)) }}>{pc(e, a).toFixed(2)}%</span> : null);
 
+const CIERRE = 21; // hora fija de cierre del día
 export default async function Picking({ searchParams }: { searchParams: Promise<{ hoja?: string; area?: string; dia?: string; cluster?: string }> }) {
   const sp = await searchParams;
   const s = await createClient();
@@ -162,7 +163,9 @@ export default async function Picking({ searchParams }: { searchParams: Promise<
             const ritmo = hs.length ? hs.reduce((t, x) => t + x.l, 0) / hs.length : 0;
             const np = new Set(P.filter((x) => x.a === a && Object.keys(x.hh ?? {}).some((h) => hs.some((y) => y.h === Number(h)))).map((x) => x.u)).size;
             const pend = A - E;
-            return { a, A, E, p: pc(E, A), ritmo, np, pend, cierre: pend <= 0 ? "Cerrado" : ritmo ? hhmm(hCorte + pend / ritmo) : "Sin ritmo", auto: !P.some((x) => x.a === a) };
+            // Cierre fijo 21:00: líneas que quedarían si se mantiene el ritmo actual y ritmo necesario para cerrar
+            const resta = Math.max(0, CIERRE - hCorte), quedan = Math.max(0, Math.round(pend - ritmo * resta)), necesario = resta > 0 ? pend / resta : null;
+            return { a, A, E, p: pc(E, A), ritmo, np, pend, quedan, necesario, cierre: pend <= 0 ? "Cerrado" : ritmo ? hhmm(hCorte + pend / ritmo) : "Sin ritmo", auto: !P.some((x) => x.a === a) };
           });
           const sel = info.find((x) => x.a === sp.area) ?? info.find((x) => !x.auto) ?? info[0];
           const ps = P.filter((x) => x.a === sel?.a).map((x) => ({ ...x, lph: x.hs > 0.25 ? x.l / x.hs : null })).sort((p, q) => (q.lph ?? -1) - (p.lph ?? -1));
@@ -171,7 +174,7 @@ export default async function Picking({ searchParams }: { searchParams: Promise<
           return (<>
             <section className="rounded-xl bg-tarjeta p-5">
               <h2 className="font-semibold">Productividad por área y cierre estimado</h2>
-              <p className="text-xs text-suave">Ritmo = líneas empacadas por hora en las 2 últimas horas completas. Cierre estimado = último corte + pendientes ÷ ritmo. Toca un área para ver sus pickers.</p>
+              <p className="text-xs text-suave">Ritmo = líneas empacadas por hora en las 2 últimas horas completas. Cierre estimado = último corte + pendientes ÷ ritmo. Cierre del día: 21:00. Toca un área para ver sus pickers.</p>
               <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{info.map((x) => (
                 <Link key={x.a} href={qs({ area: x.a })} scroll={false} className={`grid gap-2 rounded-xl border p-3.5 ${sel?.a === x.a ? "border-marca ring-2 ring-marca" : "border-borde"}`}>
                   <span className="flex justify-between font-bold"><span>{x.a}</span><span className="rounded-full px-2 py-0.5 text-[11px] text-white" style={{ background: sem(x.p) }}>{x.p.toFixed(2)}%</span></span>
@@ -182,6 +185,9 @@ export default async function Picking({ searchParams }: { searchParams: Promise<
                     <span>Por picker<b className="block text-base text-texto tabular-nums">{x.auto ? "automático" : x.np ? `${fmtNum(Math.round(x.ritmo / x.np))} lín/h` : "—"}</b></span>
                     <span>Pendientes<b className="block text-base text-texto tabular-nums">{fmtNum(x.pend)} lín</b></span></span>
                   <span className="border-t border-dashed border-borde pt-2 text-sm">Cierre estimado: <b className="text-lg">{x.cierre}</b></span>
+                  {x.pend > 0 && (x.quedan === 0
+                    ? <span className="rounded-md bg-green-50 px-2 py-1.5 text-xs font-semibold text-green-700 dark:bg-green-950 dark:text-green-400">✓ Llega al cierre de las 21:00</span>
+                    : <span className="rounded-md bg-red-50 px-2 py-1.5 text-xs text-marca dark:bg-red-950"><b>No llega a las 21:00:</b> quedarían <b>{fmtNum(x.quedan)} lín</b> pendientes{x.necesario ? <> · necesita {fmtNum(Math.round(x.necesario))} lín/h</> : null}</span>)}
                 </Link>))}</div>
             </section>
             <section className="rounded-xl bg-tarjeta p-5">
