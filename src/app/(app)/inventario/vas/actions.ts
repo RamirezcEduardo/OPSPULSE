@@ -21,9 +21,9 @@ export async function cargarVasLinea(filas: import("@/lib/parsers/vasLinea").Fil
   let n = 0;
   for (let i = 0; i < filas.length; i += 2000) {
     const { data, error } = await s.rpc("vas_linea_cargar", { p_filas: filas.slice(i, i + 2000) });
-    if (error) return { ok: false, mensaje: error.message.replace(/^.*?: /, "") };
+    if (error) return { ok: false, n, mensaje: error.message.replace(/^.*?: /, "") };
     n += Number(data ?? 0);
   }
   revalidatePath("/inventario/vas", "layout");
-  return { ok: true, mensaje: `${n.toLocaleString("es-PE")} líneas cargadas ✓` };
+  return { ok: true, n, mensaje: "" };
 }

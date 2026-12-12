@@ -34,7 +34,8 @@ export function CargarVasLinea() {
           {dias.length > 0 && <span className="text-suave">del {dias[0].split("-").reverse().join("/")} al {dias[dias.length - 1].split("-").reverse().join("/")}</span>}
           <div className="ml-auto flex gap-2">
             <button onClick={() => setPrev(null)} className="h-10 rounded-lg border border-borde px-3">Cancelar</button>
-            <button disabled={p} onClick={() => start(async () => { const r = await cargarVasLinea(prev.filas); setMsg({ ok: r.ok, t: r.mensaje }); if (r.ok) { setPrev(null); router.refresh(); } })}
+            <button disabled={p} onClick={() => start(async () => { let n = 0; for (let i = 0; i < prev.filas.length; i += 1500) { setMsg({ ok: true, t: `Cargando ${fmtNum(i)} de ${fmtNum(prev.filas.length)}…` }); const r = await cargarVasLinea(prev.filas.slice(i, i + 1500)); if (!r.ok) return setMsg({ ok: false, t: r.mensaje }); n += r.n; }
+              setMsg({ ok: true, t: `${fmtNum(n)} líneas cargadas ✓` }); setPrev(null); router.refresh(); })}
               className="h-10 rounded-lg bg-marca px-4 font-semibold text-white disabled:opacity-60">{p ? "Cargando…" : "Confirmar carga"}</button>
           </div>
         </div>)}
