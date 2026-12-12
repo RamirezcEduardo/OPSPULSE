@@ -16,14 +16,9 @@ export async function cargarVas(archivo: string, filas: FilaVas[]) {
   return { ok: true, mensaje: `${n} incidencias cargadas ✓` };
 }
 
-export async function cargarVasLinea(filas: import("@/lib/parsers/vasLinea").FilaVasLinea[]) {
+export async function cargarVasLinea(lote: import("@/lib/parsers/vasLinea").LoteVasLinea) {
   const s = await createClient();
-  let n = 0;
-  for (let i = 0; i < filas.length; i += 2000) {
-    const { data, error } = await s.rpc("vas_linea_cargar", { p_filas: filas.slice(i, i + 2000) });
-    if (error) return { ok: false, n, mensaje: error.message.replace(/^.*?: /, "") };
-    n += Number(data ?? 0);
-  }
-  revalidatePath("/inventario/vas", "layout");
-  return { ok: true, n, mensaje: "" };
+  const { data, error } = await s.rpc("vas_linea_cargar", { p_filas: lote });
+  if (error) return { ok: false, n: 0, mensaje: error.message.replace(/^.*?: /, "") };
+  return { ok: true, n: Number(data ?? 0), mensaje: "" };
 }

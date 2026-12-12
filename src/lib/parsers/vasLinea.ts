@@ -17,3 +17,12 @@ export function mapearVasLinea(filas: Record<string, string>[]) {
     .map((x) => { const c = `${x.nro_lpn}|${x.cod_alternat}|${x.fecha}`, l = (vistos.get(c) ?? 0) + 1; vistos.set(c, l); return { ...x, linea: l }; });
 }
 export type FilaVasLinea = ReturnType<typeof mapearVasLinea>[number];
+
+/** Envío compacto: filas como arreglos y la descripción una sola vez por SKU. */
+export function compactarVasLinea(filas: FilaVasLinea[]) {
+  const d: Record<string, string> = {};
+  const f = filas.map((x) => { if (x.descripcion) d[x.cod_alternat] = x.descripcion;
+    return [x.nro_lpn, x.ola, x.auditor, x.picker, x.cod_alternat, x.cant_auditoria, x.cant_sistema, x.fecha, x.ubicacion, x.area, x.sub_area, x.linea]; });
+  return { d, f };
+}
+export type LoteVasLinea = ReturnType<typeof compactarVasLinea>;
