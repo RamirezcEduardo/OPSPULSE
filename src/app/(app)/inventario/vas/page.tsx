@@ -21,8 +21,8 @@ export default async function VasEficiencia({ searchParams }: { searchParams: Pr
   const sp = await searchParams;
   const s = await createClient();
   const { nivel } = await obtenerPermisos();
-  const { data: d0 } = await s.rpc("vas_eficiencia", { p_mes: null, p_area: null });
-  const meses = (d0 as D | null)?.opciones.meses ?? [];
+  const { data: d0 } = await s.rpc("vas_linea_meses");
+  const meses = (d0 as string[] | null) ?? [];
   const mes = sp.mes === "todos" ? null : sp.mes ?? meses[0] ?? null;
   const area = sp.area || null;
   const { data } = await s.rpc("vas_eficiencia", { p_mes: mes, p_area: area });
