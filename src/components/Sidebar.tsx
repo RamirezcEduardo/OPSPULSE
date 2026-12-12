@@ -40,7 +40,7 @@ export function Sidebar({ nombre, rol, esAdmin, ocultos = [] }: { nombre: string
         </button>
       </div>
       <nav aria-label="Menú principal" className={`${movil ? "flex" : "hidden"} md:flex flex-col gap-1 px-3 pb-4 md:min-h-0 md:flex-1 md:overflow-y-auto`}>
-        {GRUPOS.map((g, gi) => { const items = g.items.filter((i) => !i.beta && !ocultos.includes(i.href)); if (!items.length) return null; const ab = abiertos.has(g.titulo); return (
+        {GRUPOS.map((g, gi) => { const items = g.items.filter((i) => (esAdmin || !i.beta) && !ocultos.includes(i.href)); if (!items.length) return null; const ab = abiertos.has(g.titulo); return (
           <div key={g.titulo} className={gi ? "mt-1.5" : ""}>
             <button onClick={() => alternar(g.titulo)} aria-expanded={ab}
               className="flex w-full items-center justify-between gap-2 rounded-lg bg-white/10 px-3 py-2.5 text-left text-sm font-semibold">
