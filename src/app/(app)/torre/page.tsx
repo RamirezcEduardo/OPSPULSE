@@ -30,12 +30,14 @@ function Card({ t }: { t: Tarjeta }) {
 }
 
 /** La bolsa tarda varios segundos: se carga aparte para no frenar el resto. */
-async function Bolsa({ mes }: { mes: string }) {
+async function Bolsa() {
+  // Mismos filtros por defecto que el módulo Bolsa: trimestre en curso y gestión CONSIDERAR
+  const trim = `Q${Math.floor(new Date().getMonth() / 3) + 1}`;
   const s = await createClient();
-  const { data } = await s.rpc("bolsa_dashboard", { p_mes: mes, p_semana: null, p_tipo: null, p_gestion: null, p_trim: null, p_dia: null });
+  const { data } = await s.rpc("bolsa_dashboard", { p_mes: null, p_semana: null, p_tipo: null, p_gestion: "CONSIDERAR", p_trim: trim, p_dia: null });
   const k = (data as { kpi?: { faltante: number; sobrante: number; neto: number } } | null)?.kpi;
   if (!k) return null;
-  return <Card t={{ href: "/inventario/bolsa", m: "Bolsa de inventario · mes", k: "Neto", v: fmtSoles(N(k.neto)), e: N(k.neto) < 0 ? "wa" : "ok", pill: "Mes en curso", d: [["Faltante", fmtSoles(N(k.faltante))], ["Sobrante", fmtSoles(N(k.sobrante))]], pie: "Movimientos de ajuste del mes" }} />;
+  return <Card t={{ href: "/inventario/bolsa", m: `Bolsa de inventario · ${trim}`, k: "Neto", v: fmtSoles(N(k.neto)), e: N(k.neto) < 0 ? "wa" : "ok", pill: "Gestión considerar", d: [["Faltante", fmtSoles(N(k.faltante))], ["Sobrante", fmtSoles(N(k.sobrante))]], pie: "Trimestre en curso, igual que el módulo Bolsa" }} />;
 }
 
 export default async function Torre() {
@@ -118,7 +120,7 @@ export default async function Torre() {
       </section>
       {!T.length ? <p className="rounded-xl bg-tarjeta p-5 text-sm text-suave">No tienes acceso a ningún indicador o aún no hay data cargada.</p> :
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{T.map((t) => <Card key={t.href} t={t} />)}
-          {ve("/inventario/bolsa") && <Suspense fallback={<div className="rounded-xl bg-tarjeta p-4 text-sm text-suave">Bolsa de inventario · calculando…</div>}><Bolsa mes={mes} /></Suspense>}</div>}
+          {ve("/inventario/bolsa") && <Suspense fallback={<div className="rounded-xl bg-tarjeta p-4 text-sm text-suave">Bolsa de inventario · calculando…</div>}><Bolsa /></Suspense>}</div>}
       <p className="text-xs text-suave">Metas: VAS {META_VAS}% · ocupación UCA ≤ {TOPE_UCA}% · ERI {META_ERI}% · cierre de picking 21:00. Solo ves los indicadores de los módulos a los que tienes acceso.</p>
     </div>
   );
