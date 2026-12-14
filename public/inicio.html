@@ -120,6 +120,11 @@ footer{background:var(--tinta);color:#9aa4b2;font-size:14px}footer .in{display:f
 @media(max-width:900px){.hero .in{grid-template-columns:1fr;gap:32px}.mods{grid-template-columns:1fr 1fr}.pasos{grid-template-columns:1fr 1fr}.cot{grid-template-columns:1fr}.links a:not(.btn){display:none}}
 @media(max-width:600px){.mods,.pasos{grid-template-columns:1fr}form{grid-template-columns:1fr}.cols{height:110px}nav .sec{display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.entra,.mod{opacity:1;transform:none}.onda,.l,.mod svg path{stroke-dashoffset:0}}
+.hero{background:linear-gradient(90deg,#0b111aee 0%,#0b111acc 45%,#0b111a99 100%),url(/img/hero.webp) center/cover no-repeat var(--tinta)}
+.mod{padding:0;overflow:hidden}.mod>img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}.mod .cu{padding:16px 20px 20px}.mod .cu svg{width:32px;height:32px;margin:0 0 6px}
+.ad{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-bottom:16px}.ad figure{margin:0;position:relative;border-radius:14px;overflow:hidden}.ad img{display:block;width:100%;height:260px;object-fit:cover}.ad figcaption{position:absolute;left:12px;bottom:12px;background:#0b111acc;color:#fff;font-weight:700;font-size:14px;padding:5px 12px;border-radius:99px}.ad .si figcaption{background:var(--marca)}
+.fdemo{display:block;width:100%;max-height:420px;object-fit:cover;border-radius:14px;margin-top:20px}
+@media(max-width:600px){.ad{grid-template-columns:1fr}.ad img{height:190px}.fdemo{max-height:260px}}
 </style>
 
 </head>
@@ -157,6 +162,7 @@ footer{background:var(--tinta);color:#9aa4b2;font-size:14px}footer .in{display:f
 <section><div class="in">
   <h2>¿Te suena familiar?</h2>
   <p class="lead">Lo que viven a diario los equipos de supply chain, y cómo cambia con OpsPulse.</p>
+  <div class="ad"><figure><img src="/img/dolor.webp" alt="Supervisor revisando hojas de Excel de noche" loading="lazy"><figcaption>Hoy</figcaption></figure><figure class="si"><img src="/img/despues.webp" alt="Supervisor revisando el tablero en una tablet dentro del almacén" loading="lazy" style="object-position:center 30%"><figcaption>Con OpsPulse</figcaption></figure></div>
   <div class="dolor">
     <div><s>Horas cada mañana cruzando exportes de distintos sistemas en Excel</s><b>Los tableros se arman solos cada hora</b></div>
     <div><s>Cada área ve su parte: compras, planta y almacén no hablan el mismo número</s><b>Un solo dato, de punta a punta de la cadena</b></div>
@@ -217,6 +223,7 @@ footer{background:var(--tinta);color:#9aa4b2;font-size:14px}footer .in{display:f
     <h2>Agenda tu demo gratis</h2>
     <p class="lead" style="margin-bottom:0">Cuéntanos sobre tu operación y en 24 horas te mostramos OpsPulse funcionando con tus propios datos.</p>
     <ul class="chk"><li>Compatible con tu ERP actual, sin migraciones</li><li>Implementación en semanas, no meses</li><li>Pago por módulos: activa solo lo que necesitas</li><li>Acceso web y móvil, modo claro y oscuro</li><li>Tus datos aislados por cliente</li></ul>
+    <img class="fdemo" src="/img/demo.webp" alt="Reunión de demo en la oficina de un almacén" loading="lazy">
   </div>
   <form id="f">
     <label>Nombre<input id="n" required autocomplete="name"></label>
@@ -242,7 +249,8 @@ const M=[["Planificación y compras","Demanda, reposición y órdenes de compra 
 ["Almacén e inventario","UCA por pasillo y altura, picking, reabasto, ERU, búsqueda de bultos y cruces.","En operación","M4 20V8l8-4 8 4v12M8 20v-6h8v6"],
 ["Distribución y flota","Despachos, rutas, OTIF y trazabilidad de cada pedido hasta el cliente.","Próximamente","M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19a2 2 0 100-4 2 2 0 000 4zM17 19a2 2 0 100-4 2 2 0 000 4z"],
 ["Torre de control","Todos los indicadores de la cadena y alertas en un solo tablero, con portal para el cliente.","Próximamente","M12 3v4M12 17v4M3 12h4M17 12h4M12 8a4 4 0 110 8 4 4 0 010-8z"]];
-document.getElementById("mods").innerHTML=M.map(([t,d,s,p])=>`<div class="mod"><svg viewBox="0 0 24 24" fill="none" stroke="var(--marca)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${p}"/></svg><h3>${t}</h3><p>${d}</p><span class="tag" style="${s==="En operación"?"":"color:var(--suave);background:var(--sup)"}">${s}</span></div>`).join("");
+const IM=["planificacion", "comex", "produccion", "almacen", "distribucion", "torre"];
+document.getElementById("mods").innerHTML=M.map(([t,d,s,p],i)=>`<div class="mod"><img src="/img/mod-${IM[i]}.webp" alt="" loading="lazy"><div class="cu"><svg viewBox="0 0 24 24" fill="none" stroke="var(--marca)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${p}"/></svg><h3>${t}</h3><p>${d}</p><span class="tag" style="${s==="En operación"?"":"color:var(--suave);background:var(--sup)"}">${s}</span></div></div>`).join("");
 const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const P=[["BA",[41,48,35]],["CA",[0,40,68]],["DA",[30,78,79,74,75,85,88,12,10,58,51,9]]];
 const col=v=>v>=85?"var(--rojo)":v>=70?"var(--amb)":"var(--ok)";

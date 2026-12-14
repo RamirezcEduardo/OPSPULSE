@@ -25,7 +25,7 @@ export function FondoLogin() {
             opacity: k === i ? 1 : 0,
             transform: !reducir && k === i ? "scale(1.08)" : "scale(1)",
             transition: "opacity 1.5s ease-in-out, transform 7s ease-out",
-            filter: "blur(1.5px)",
+            filter: "none",
           }} />
       ))}
       {/* capa para que la tarjeta se lea en tema claro y oscuro */}
