@@ -1,3 +1,4 @@
+import { CargarHistorial } from "./CargarHistorial";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { obtenerPermisos } from "@/lib/permisos";
@@ -70,6 +71,7 @@ export default async function Picking({ searchParams }: { searchParams: Promise<
         {corte && <p className="text-right text-xs text-suave">Hora último picking<br /><b className="text-base text-texto">{corte.toISOString().slice(8, 10)}/{corte.toISOString().slice(5, 7)} {corte.toISOString().slice(11, 16)}</b></p>}
       </header>
       {nivel("/cargas") === "editar" && <CargarPicking admin={rol === "admin"} />}
+      {rol === "admin" && <CargarHistorial />}
       {!d?.dias?.length ? <p className="rounded-xl bg-tarjeta p-6 text-sm text-suave">Aún no llega data de picking.</p> : (<>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <nav className="inline-flex gap-1 rounded-xl bg-tarjeta p-1">{tab(undefined, "Avance del día")}{tab("prod", "Productividad")}{tab("inc", `Bansas incompletas${d.incompletas?.length ? ` (${d.incompletas.length})` : ""}`)}</nav>

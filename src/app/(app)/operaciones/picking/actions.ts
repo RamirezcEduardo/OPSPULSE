@@ -22,3 +22,10 @@ export async function pickingVaciar() {
   revalidatePath("/operaciones/picking");
   return error ? { ok: false, mensaje: error.message } : { ok: true, mensaje: "" };
 }
+
+export async function cargarHistorial(filas: (string | number)[][]) {
+  const s = await createClient();
+  const { data, error } = await s.rpc("picking_hist_cargar", { p_filas: filas });
+  if (error) return { ok: false, n: 0, mensaje: error.message.replace(/^.*?: /, "") };
+  return { ok: true, n: Number(data ?? 0), mensaje: "" };
+}
