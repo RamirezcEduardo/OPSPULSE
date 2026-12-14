@@ -8,9 +8,7 @@ export type Item = { href: string; label: string; beta?: boolean; cliente?: bool
 /** Menú por etapa de la cadena de suministro. beta = maqueta con datos DEMO; cliente = hecho a pedido del cliente actual. */
 export const GRUPOS: { titulo: string; items: Item[] }[] = [
   { titulo: "Torre de control", items: [
-    { href: "/beta/torre", label: "Tablero ejecutivo", beta: true },
-    { href: "/beta/alertas", label: "Alertas inteligentes", beta: true },
-    { href: "/beta/trazabilidad", label: "Trazabilidad punta a punta", beta: true },
+    { href: "/torre", label: "Tablero ejecutivo" },
   ] },
   { titulo: "Planificación", items: [
     { href: "/beta/planificacion", label: "Demanda y S&OP", beta: true },
