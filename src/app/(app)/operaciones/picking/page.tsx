@@ -1,3 +1,4 @@
+import { Historico } from "./Historico";
 import { CargarHistorial } from "./CargarHistorial";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
@@ -40,7 +41,7 @@ function Gauge({ t, a, e, lpn, total, href, on }: { t: string; a: number; e: num
 const Pill = ({ e, a }: { e: number; a: number }) => (a ? <span className="inline-block min-w-[52px] rounded px-1.5 py-0.5 text-center font-bold text-white" style={{ background: sem(pc(e, a)) }}>{pc(e, a).toFixed(2)}%</span> : null);
 
 const CIERRE = 21; // hora fija de cierre del día
-export default async function Picking({ searchParams }: { searchParams: Promise<{ hoja?: string; area?: string; dia?: string; cluster?: string }> }) {
+export default async function Picking({ searchParams }: { searchParams: Promise<{ hoja?: string; area?: string; dia?: string; cluster?: string; mes?: string; harea?: string }> }) {
   const sp = await searchParams;
   const s = await createClient();
   const { nivel, rol } = await obtenerPermisos();
@@ -74,16 +75,16 @@ export default async function Picking({ searchParams }: { searchParams: Promise<
       {rol === "admin" && <CargarHistorial />}
       {!d?.dias?.length ? <p className="rounded-xl bg-tarjeta p-6 text-sm text-suave">Aún no llega data de picking.</p> : (<>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <nav className="inline-flex gap-1 rounded-xl bg-tarjeta p-1">{tab(undefined, "Avance del día")}{tab("prod", "Productividad")}{tab("inc", `Bansas incompletas${d.incompletas?.length ? ` (${d.incompletas.length})` : ""}`)}</nav>
-          <form className="flex flex-wrap items-center gap-2 text-sm">
+          <nav className="inline-flex gap-1 rounded-xl bg-tarjeta p-1">{tab(undefined, "Avance del día")}{tab("prod", "Productividad")}{tab("hist", "Histórico")}{tab("inc", `Bansas incompletas${d.incompletas?.length ? ` (${d.incompletas.length})` : ""}`)}</nav>
+          {sp.hoja !== "hist" && <form className="flex flex-wrap items-center gap-2 text-sm">
             {sp.hoja && <input type="hidden" name="hoja" value={sp.hoja} />}{sp.area && <input type="hidden" name="area" value={sp.area} />}{sp.cluster && <input type="hidden" name="cluster" value={sp.cluster} />}
             <label className="flex items-center gap-2 text-suave">Día
               <select name="dia" defaultValue={d.dia ?? ""} className="h-8 rounded-lg border border-borde bg-tarjeta px-2 text-texto">{(d.dias ?? []).map((x, i) => <option key={x} value={i ? x : ""}>{x.slice(8)}/{x.slice(5, 7)}/{x.slice(0, 4)}{i ? "" : " · hoy"}</option>)}</select></label>
             <button className="h-8 rounded-lg bg-marca px-3 font-semibold text-white">Ver</button>
             {sp.cluster && <Link href={qs({ cluster: undefined })} scroll={false} className="rounded-md bg-marca/10 px-2 py-1 text-marca">{sp.cluster} ✕</Link>}
-          </form>
+          </form>}
         </div>
-        {sp.hoja === "inc" ? (() => { const I = (d.incompletas ?? []).map((x) => ({ ...x, asig: N(x.asig), emp: N(x.emp), falta: N(x.falta), l: N(x.l) }));
+        {sp.hoja === "hist" ? <Historico mes={sp.mes} area={sp.harea} /> : sp.hoja === "inc" ? (() => { const I = (d.incompletas ?? []).map((x) => ({ ...x, asig: N(x.asig), emp: N(x.emp), falta: N(x.falta), l: N(x.l) }));
           const porA = [...new Set(I.map((x) => x.a))].map((a) => { const xs = I.filter((x) => x.a === a); return { a, n: xs.length, falta: xs.reduce((t, x) => t + x.falta, 0) }; }).sort((p, q) => q.falta - p.falta);
           return (<section className="rounded-xl bg-tarjeta p-5">
             <h2 className="font-semibold">Análisis de bansas incompletas</h2>
