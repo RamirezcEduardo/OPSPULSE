@@ -14,7 +14,9 @@ export function mapearPicking(filas: Record<string, string>[]): FilaPicking[] {
   const m = new Map<string, FilaPicking>();
   for (const r of filas) {
     const lpn = (r["NRO LPN"] ?? "").trim();
-    const a = r["AÑO"] ?? r["ANO"], me = r["MES"], d = r["DIA"];
+    // Fecha del documento = FECHA ASIG (día de asignación). AÑO/MES/DIA es el día en que se empacó y puede pasar de medianoche.
+    const fa = (r["FECHA ASIG"] ?? "").trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    const a = fa?.[3] ?? r["AÑO"] ?? r["ANO"], me = fa?.[2] ?? r["MES"], d = fa?.[1] ?? r["DIA"];
     if (!lpn || !a || !me || !d) continue;
     m.set(lpn, {
       nro_lpn: lpn, fecha: `${a}-${p2(me)}-${p2(d)}`, area: areaPicking(r["AREA"]), sub_area: (r["SUB_AREA"] ?? "").trim(),
@@ -22,7 +24,7 @@ export function mapearPicking(filas: Record<string, string>[]): FilaPicking[] {
       usua_pick: (r["USUA PICK"] ?? "").trim(), tipo_caja: (r["#CAJA"] ?? "").trim(), hora_empac: horaIso(r["HORA2"]),
     });
   }
-  // Un archivo = un día: todas las bandejas toman la fecha que más se repite (evita que 3 filas de las 19:00 caigan al día siguiente).
+  // Un archivo = un día: todas las bandejas toman la fecha de documento que más se repite.
   const xs = [...m.values()], c = new Map<string, number>();
   xs.forEach((x) => c.set(x.fecha, (c.get(x.fecha) ?? 0) + 1));
   const dia = [...c].sort((a, b) => b[1] - a[1])[0]?.[0];
