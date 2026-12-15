@@ -1,11 +1,11 @@
 import { createClient } from "@/lib/supabase/server";
 import { fmtNum } from "@/lib/formato";
 
-type Sem = { s: string; a: string; dias: number; l: number; ld: number; lha: number | null; pk: number | null; lhp: number | null; tarde: number | null };
+type Sem = { s: string; a: string; dias: number; l: number; ld: number; lha: number | null; pk: number | null; lhp: number | null; lact?: number | null; tarde: number | null };
 type H = { opciones: { meses: string[] | null; areas: string[] | null };
   kpi: { dias: number; lineas: number; lpn: number; tarde: number; madrugada: number; pickers: number; sin_empacar: number };
   semana: Sem[] | null; dia: { d: string; l: number; t: number | null }[] | null; hora: { h: number; l: number }[] | null;
-  pick: { k: string; n: string; a: string; dias: number; l: number; hs: number; lhp: number }[] | null };
+  pick: { k: string; n: string; a: string; dias: number; l: number; hs: number; lhp: number; lact: number }[] | null };
 const MES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Set", "Oct", "Nov", "Dic"];
 const nomMes = (m: string) => `${MES[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`;
 const ddmm = (d: string) => `${d.slice(8)}/${d.slice(5, 7)}`;
@@ -37,7 +37,7 @@ export async function Historico({ mes, area }: { mes?: string; area?: string }) 
         <label className="flex flex-col gap-1">Mes<select name="mes" defaultValue={m ?? "todo"} className={inp}>{meses.map((x) => <option key={x} value={x}>{nomMes(x)}</option>)}<option value="todo">Todo el año</option></select></label>
         <label className="flex flex-col gap-1">Área<select name="harea" defaultValue={area ?? ""} className={inp}><option value="">Todas</option>{(d?.opciones.areas ?? []).map((a) => <option key={a}>{a}</option>)}</select></label>
         <button className="h-9 rounded-lg bg-marca px-4 font-semibold text-white">Ver</button>
-        <span className="text-xs text-suave">Fecha = FECHA ASIG del documento. Ritmo del área = líneas ÷ horas con empaque; por picker = líneas ÷ horas activas de cada picker (sin KiSoft).</span>
+        <span className="text-xs text-suave">Fecha = FECHA ASIG del documento. Productividad por picker = líneas ÷ (días trabajados × 8 h de turno), sin KiSoft. Ritmo del área = líneas ÷ horas con empaque.</span>
       </form>
       {k && <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         {[["Días con picking", fmtNum(N(k.dias))], ["Líneas empacadas", fmtNum(N(k.lineas))], ["Promedio por día", fmtNum(Math.round(N(k.lineas) / Math.max(1, N(k.dias))))],
@@ -45,11 +45,11 @@ export async function Historico({ mes, area }: { mes?: string; area?: string }) 
           <div key={t} className="rounded-xl bg-tarjeta p-4"><p className="text-xs text-suave">{t}</p><p className="mt-1 text-xl font-bold">{v}</p></div>))}
       </div>}
       <section className="rounded-xl bg-tarjeta p-5">
-        <h2 className="mb-3 font-semibold">Productividad semanal por área <span className="text-sm font-normal text-suave">· lín/h por picker (ritmo del área)</span></h2>
+        <h2 className="mb-3 font-semibold">Productividad semanal por área <span className="text-sm font-normal text-suave">· lín/h por picker en turno de 8 h (ritmo del área)</span></h2>
         <div className="overflow-x-auto"><table className="w-full text-sm">
           <thead><tr><th className={`${th} text-left`}>Semana</th>{areas.map((a) => <th key={a} className={`${th} text-right`}>{a}</th>)}</tr></thead>
           <tbody>{sems.map((s) => <tr key={s}><td className={`${td} whitespace-nowrap font-medium`}>{ddmm(s)}–{ddmm(finSem(s))}</td>{areas.map((a) => { const c = cel(s, a); return (
-            <td key={a} className={`${td} text-right`}>{!c ? "—" : <><b>{c.lhp != null ? fmtNum(N(c.lhp)) : "auto"}</b> <span className="text-xs text-suave">({fmtNum(N(c.lha))})</span><span className="block text-[11px] text-suave">{fmtNum(N(c.ld))} lín/día</span></>}</td>); })}</tr>)}</tbody>
+            <td key={a} className={`${td} text-right`}>{!c ? "—" : <><b>{c.lhp != null ? N(c.lhp).toFixed(1) : "auto"}</b> <span className="text-xs text-suave">({fmtNum(N(c.lha))})</span><span className="block text-[11px] text-suave">{fmtNum(N(c.ld))} lín/día</span></>}</td>); })}</tr>)}</tbody>
         </table></div>
       </section>
       <div className="grid gap-5 xl:grid-cols-2">
@@ -61,11 +61,11 @@ export async function Historico({ mes, area }: { mes?: string; area?: string }) 
           <p className="mt-2 text-xs text-suave">En naranja, lo empacado desde las 21:00 (cierre).</p>
         </section>
         <section className="rounded-xl bg-tarjeta p-5">
-          <h2 className="mb-3 font-semibold">Pickers <span className="text-sm font-normal text-suave">· mínimo 4 horas activas</span></h2>
+          <h2 className="mb-3 font-semibold">Pickers <span className="text-sm font-normal text-suave">· turno de 8 h · mínimo 2 días</span></h2>
           <div className="max-h-[520px] overflow-auto"><table className="w-full text-sm">
-            <thead className="sticky top-0"><tr>{["Picker", "Área", "Días", "Líneas", "Horas", "Lín/h"].map((h, i) => <th key={h} className={`${th} ${i > 1 ? "text-right" : "text-left"}`}>{h}</th>)}</tr></thead>
+            <thead className="sticky top-0"><tr>{["Picker", "Área", "Días", "Líneas", "Lín/h activa", "Lín/h (8 h)"].map((h, i) => <th key={h} className={`${th} ${i > 1 ? "text-right" : "text-left"}`}>{h}</th>)}</tr></thead>
             <tbody>{(d?.pick ?? []).map((x) => <tr key={x.k}><td className={td}>{x.n ? <>{x.n} <span className="text-xs text-suave">· {x.k}</span></> : x.k}</td><td className={`${td} text-xs text-suave`}>{x.a}</td>
-              <td className={`${td} text-right`}>{fmtNum(N(x.dias))}</td><td className={`${td} text-right`}>{fmtNum(N(x.l))}</td><td className={`${td} text-right`}>{fmtNum(N(x.hs))}</td><td className={`${td} text-right font-semibold`}>{fmtNum(N(x.lhp))}</td></tr>)}</tbody></table></div>
+              <td className={`${td} text-right`}>{fmtNum(N(x.dias))}</td><td className={`${td} text-right`}>{fmtNum(N(x.l))}</td><td className={`${td} text-right text-suave`}>{N(x.lact).toFixed(1)}</td><td className={`${td} text-right font-semibold`}>{N(x.lhp).toFixed(1)}</td></tr>)}</tbody></table></div>
         </section>
       </div>
       <section className="rounded-xl bg-tarjeta p-5">
