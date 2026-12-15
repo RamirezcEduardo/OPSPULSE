@@ -50,12 +50,12 @@ export default async function Eru({ searchParams }: { searchParams: Promise<{ me
   const Var = ({ d }: { d: number | null }) => d == null ? null : <span className={`ml-2 align-middle text-sm font-semibold ${d > 0 ? "text-green-600" : d < 0 ? "text-red-600" : "text-suave"}`} title={`Variación por la carga del ${ultDia.split("-").reverse().join("/")}`}>{d > 0 ? "▲" : d < 0 ? "▼" : "="} {Math.abs(d) < 0.01 && d !== 0 ? Math.abs(d).toFixed(4) : Math.abs(d).toFixed(2)} pts</span>;
   const color = (x: number) => (x >= 0.98 ? "text-green-700" : x < 0.95 ? "text-marca" : "text-amber-600");
 
-  const mk = () => { let q = s.from("eru_producto").select("dia,ubi,descripcion,area,faltante,sobrante");
+  const mk = () => { let q = s.from("eru_producto").select("dia,ubi,cod_alternat,descripcion,area,faltante,sobrante");
     if (mes) q = q.eq("mes", mes); if (sp.semana) q = q.eq("semana", sp.semana); if (sp.tipo) q = q.eq("ubi", sp.tipo); if (sp.area) q = q.eq("area", sp.area); return q; };
   const neta = new Map<string, number>();
   const pr: { dia: string; ubi: string | null; descripcion: string; area: string | null; faltante: number; sobrante: number }[] = [];
   const MESES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Set", "Oct", "Nov", "Dic"];
-  for (let d = 0; meses.length; d += 1000) { const { data } = await mk().order("id").range(d, d + 999); pr.push(...(data ?? [])); if (!data || data.length < 1000 || pr.length >= 100000) break; }
+  for (let d = 0; meses.length; d += 1000) { const { data } = await mk().order("id").range(d, d + 999); pr.push(...((data ?? []) as (typeof pr[number] & { cod_alternat: string | null })[]).map((x) => ({ ...x, descripcion: x.cod_alternat ? `${x.cod_alternat} · ${x.descripcion}` : x.descripcion }))); if (!data || data.length < 1000 || pr.length >= 100000) break; }
   const prod = new Map<string, { dias: Set<string>; f: number; so: number; areas: Map<string, number> }>();
   pr.forEach((x) => { neta.set(x.descripcion, (neta.get(x.descripcion) ?? 0) + Number(x.faltante) - Number(x.sobrante)); if (x.ubi === "RESERVA") return; const v = prod.get(x.descripcion) ?? { dias: new Set(), f: 0, so: 0, areas: new Map() }; v.dias.add(x.dia); v.f += Number(x.faltante); v.so += Number(x.sobrante); if (x.area) v.areas.set(x.area, (v.areas.get(x.area) ?? 0) + 1); prod.set(x.descripcion, v); });
   const top = [...prod].map(([d, v]) => ({ d, n: v.dias.size, f: v.f, so: v.so, area: [...v.areas].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "—" })).sort((a, b) => b.n - a.n).slice(0, 15);
