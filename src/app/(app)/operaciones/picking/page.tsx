@@ -139,7 +139,7 @@ export default async function Picking({ searchParams }: { searchParams: Promise<
             <section className="rounded-xl bg-tarjeta p-5">
               <h2 className="mb-3 font-semibold">Avance general por área</h2>
               {areas.map((a) => { const xs = M.filter((x) => x.a === a), A = xs.reduce((t, x) => t + x.asig, 0), E = xs.reduce((t, x) => t + x.emp, 0), p = pc(E, A); return (
-                <div key={a} className="my-2 grid grid-cols-[140px_1fr_56px] items-center gap-3 text-sm"><span><b>{a}</b><br /><span className="text-xs text-suave">{fmtNum(E)} / {fmtNum(A)}</span></span>
+                <div key={a} className="my-2 grid grid-cols-[140px_1fr_56px] items-center gap-3 text-sm"><span><b>{a}</b><br /><span className="text-xs text-suave">{fmtNum(E)} / {fmtNum(A)}</span>{A - E > 0 ? <><br /><span className="text-xs font-semibold text-marca">{fmtNum(A - E)} lín. pendientes</span></> : <><br /><span className="text-xs font-semibold text-green-700 dark:text-green-400">Sin pendientes</span></>}</span>
                   <span className="h-3 overflow-hidden rounded bg-fondo"><i className="block h-full" style={{ width: `${p}%`, background: sem(p) }} /></span><b className="text-right">{p.toFixed(2)}%</b></div>); })}
             </section>
           </div>
