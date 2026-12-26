@@ -110,7 +110,7 @@ export function BuscarBultos({ clas, bultos, supervisores, usuarios }: { semana?
           {clas !== "perdidos" && <CopiarLista titulo="Nro de grupo sin ubicación reportada para copiar" valores={[...new Set(filtrados.filter((b) => b.nro_grupo && !b.ubicacion_envio).map((b) => String(b.nro_grupo)))]} />}
         </div>
       </details>
-      <p className="text-xs text-suave">{filtrados.length} bultos pendientes · más antiguos primero</p>
+      <p className="text-sm text-suave"><b className="text-texto">{filtrados.length} bultos pendientes</b> · {fmtNum(filtrados.reduce((a, b) => a + Number(b.unidades_pendientes), 0))} und · riesgo total <b className="text-marca">{fmtSoles(filtrados.reduce((a, b) => a + Number(b.valor_pendiente), 0))}</b> · más antiguos primero</p>
       <div className="grid gap-3 lg:grid-cols-2 2xl:grid-cols-3">
       {filtrados.slice(0, 200).map((b) => (
         <div key={b.id} className="relative">
@@ -134,7 +134,7 @@ export function BuscarBultos({ clas, bultos, supervisores, usuarios }: { semana?
             {(clas !== "perdidos" || b.nro_grupo) && <span className={`rounded-full px-2 py-0.5 font-semibold ${b.nro_grupo ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"}`}>{b.nro_grupo ? `Grupo ${b.nro_grupo}` : "Sin grupo"}</span>}
             <span className={`rounded-full px-2 py-0.5 font-semibold ${b.ubicacion_envio ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"}`}>{b.ubicacion_envio ? <>📍 <span className="font-mono">{b.ubicacion_envio}</span></> : "Sin ubicación reportada"}</span>
           </div>
-          <span className="text-xs text-suave">{b.supervisor ? `Sup. ${b.supervisor}` : "Sin supervisor"} · pend. {fmtNum(b.unidades_pendientes)} und · {fmtSoles(Number(b.valor_pendiente))} {b.estado === "parcial" ? "· PARCIAL" : ""} {b.alerta ? `· ${b.alerta}` : ""}</span>
+          <span className="text-xs text-suave">{b.supervisor ? `Sup. ${b.supervisor}` : "Sin supervisor"} · pend. {fmtNum(b.unidades_pendientes)} und · <b className="text-texto">{fmtSoles(Number(b.valor_pendiente))}</b>{Number(b.unidades_pendientes) > 0 ? ` (${fmtSoles(Number(b.valor_pendiente) / Number(b.unidades_pendientes))} c/u)` : ""} {b.estado === "parcial" ? "· PARCIAL" : ""} {b.alerta ? `· ${b.alerta}` : ""}</span>
         </button>
         <AjusteBtn lpn={b.nro_lpn} onOk={async (c) => { const r = await pasarAjuste(clas, b.id, c); if (r.ok) setLista((l) => l.filter((x) => x.id !== b.id)); return r; }} />
         </div>))}
