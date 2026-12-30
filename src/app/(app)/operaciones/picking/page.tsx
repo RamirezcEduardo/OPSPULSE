@@ -7,7 +7,7 @@ import { fmtNum } from "@/lib/formato";
 import { CargarPicking } from "./Cargar";
 
 export const dynamic = "force-dynamic";
-type D = { dias: string[] | null; dia: string | null; actualizado: string | null; corte: string | null;
+type D = { dias: string[] | null; dia: string | null; actualizado: string | null; corte: string | null; fin_area?: Record<string, string> | null;
   clusters: { k: string; asig: number; emp: number | null; lpn: number }[] | null;
   matriz: { a: string; k: string; asig: number; emp: number | null }[] | null;
   subzonas: { a: string; s: string; asig: number; emp: number | null; comp: number; proc: number }[] | null;
@@ -168,7 +168,7 @@ export default async function Picking({ searchParams }: { searchParams: Promise<
             const pend = A - E;
             // Cierre fijo 21:00: líneas que quedarían si se mantiene el ritmo actual y ritmo necesario para cerrar
             const resta = Math.max(0, CIERRE - hCorte), quedan = Math.max(0, Math.round(pend - ritmo * resta)), necesario = resta > 0 ? pend / resta : null;
-            return { a, A, E, p: pc(E, A), ritmo, np, pend, quedan, necesario, cierre: pend <= 0 ? "Cerrado" : ritmo ? hhmm(hCorte + pend / ritmo) : "Sin ritmo", auto: !P.some((x) => x.a === a) };
+            return { a, A, E, p: pc(E, A), ritmo, np, pend, quedan, necesario, fin: d.fin_area?.[a] ? String(d.fin_area[a]).slice(11, 16) : null, cierre: pend <= 0 ? "Cerrado" : ritmo ? hhmm(hCorte + pend / ritmo) : "Sin ritmo", auto: !P.some((x) => x.a === a) };
           });
           const sel = info.find((x) => x.a === sp.area) ?? info.find((x) => !x.auto) ?? info[0];
           const ps = P.filter((x) => x.a === sel?.a).map((x) => ({ ...x, lph: x.hs > 0.25 ? x.l / x.hs : null })).sort((p, q) => (q.lph ?? -1) - (p.lph ?? -1));
@@ -187,7 +187,7 @@ export default async function Picking({ searchParams }: { searchParams: Promise<
                     <span>Pickers activos<b className="block text-base text-texto">{x.auto ? "—" : x.np}</b></span>
                     <span>Por picker<b className="block text-base text-texto tabular-nums">{x.auto ? "automático" : x.np ? `${fmtNum(Math.round(x.ritmo / x.np))} lín/h` : "—"}</b></span>
                     <span>Pendientes<b className="block text-base text-texto tabular-nums">{fmtNum(x.pend)} lín</b></span></span>
-                  <span className="border-t border-dashed border-borde pt-2 text-sm">Cierre estimado: <b className="text-lg">{x.cierre}</b></span>
+                  <span className="border-t border-dashed border-borde pt-2 text-sm">{x.pend <= 0 ? <>Cerrado{x.fin ? <> a las <b className="text-lg">{x.fin}</b></> : <b className="text-lg"> ✓</b>}{x.fin && x.fin > "21:00" ? <span className="ml-1 text-xs font-semibold text-marca">(después de las 21:00)</span> : x.fin ? <span className="ml-1 text-xs font-semibold text-green-700 dark:text-green-400">✓ antes de las 21:00</span> : null}</> : <>Cierre estimado: <b className="text-lg">{x.cierre}</b></>}</span>
                   {x.pend > 0 && (x.quedan === 0
                     ? <span className="rounded-md bg-green-50 px-2 py-1.5 text-xs font-semibold text-green-700 dark:bg-green-950 dark:text-green-400">✓ Llega al cierre de las 21:00</span>
                     : <span className="rounded-md bg-red-50 px-2 py-1.5 text-xs text-marca dark:bg-red-950"><b>No llega a las 21:00:</b> quedarían <b>{fmtNum(x.quedan)} lín</b> pendientes{x.necesario ? <> · necesita {fmtNum(Math.round(x.necesario))} lín/h</> : null}</span>)}
